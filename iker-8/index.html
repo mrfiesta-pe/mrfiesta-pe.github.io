@@ -15,7 +15,7 @@
 html,body{margin:0;padding:0;background:var(--bg);color:#f8f0d9;font-family:Georgia,'Times New Roman',serif;scroll-behavior:smooth;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle at 20% 10%,rgba(255,220,120,.10),transparent 30%),radial-gradient(circle at 80% 20%,rgba(255,220,120,.08),transparent 35%),linear-gradient(180deg,#0b0910,#18111f 45%,#100b16);z-index:-3}
 button,a{font:inherit}
-#magic-canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
+#magic-canvas{position:fixed;inset:0;pointer-events:none;z-index:150}
 #opening{position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#08070b,#100a12);display:grid;place-items:center;padding:20px}
 .cover-wrap{position:relative;width:min(86vw,420px);aspect-ratio:1.39;overflow:hidden;border-radius:12px;box-shadow:0 20px 40px rgba(0,0,0,.65)}
 .cover-wrap img{position:absolute;left:50%;top:50%;width:107%;height:auto;transform:translate(-50%,-50%) rotate(-90deg);user-select:none;-webkit-user-drag:none}
@@ -232,29 +232,29 @@ const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let particles=[];
 function resize(){canvas.width=innerWidth;canvas.height=innerHeight}
 resize();addEventListener('resize',resize);
-function burst(x,y,n=28,color='255,222,125'){
-  for(let i=0;i<n;i++){
-    let a=Math.random()*Math.PI*2,s=Math.random()*3.2+.5;
-    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,size:Math.random()*3+1,color});
-  }
+const magicColors=['255,222,125','255,243,192','255,184,65','255,215,107'];
+let rings=[],ambient=[],lastPointer=0,nextWand=0,wand=null;
+function addSpark(x,y,vx,vy,size,decay,star=false,color=magicColors[Math.floor(Math.random()*magicColors.length)]){if(particles.length>=420)return;particles.push({x,y,vx,vy,life:1,size,color,decay,star,spin:Math.random()*6.28,twinkle:Math.random()*6.28})}
+function burst(x,y,n=28,color='255,222,125'){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=.7+Math.random()*5.5;addSpark(x,y,Math.cos(a)*s,Math.sin(a)*s,.6+Math.random()*2.2,.012+Math.random()*.012,i%4===0,i%3?color:'255,247,207')}}
+function trail(x,y,color='255,222,125'){addSpark(x,y,(Math.random()-.5)*1.1,(Math.random()-.5)*1.1,.7+Math.random()*2.5,.018,Math.random()<.14,color)}
+function spell(x,y){burst(x,y,55);rings.push({x,y,r:5,life:1});for(let i=0;i<12;i++){let a=i*Math.PI/6;addSpark(x,y,Math.cos(a)*7,Math.sin(a)*7,2.2,.025,true,'255,245,202')}}
+function initAmbient(){ambient=Array.from({length:Math.min(52,Math.max(22,Math.round(innerWidth*innerHeight/22000)))},()=>({x:Math.random(),y:Math.random(),phase:Math.random()*6.28,s:.6+Math.random()*1.3,v:.000045+Math.random()*.00007}))}
+initAmbient();addEventListener('resize',initAmbient);
+function star(x,y,r,a,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=a;ctx.beginPath();ctx.moveTo(0,-r);ctx.quadraticCurveTo(r*.16,-r*.16,r,0);ctx.quadraticCurveTo(r*.16,r*.16,0,r);ctx.quadraticCurveTo(-r*.16,r*.16,-r,0);ctx.quadraticCurveTo(-r*.16,-r*.16,0,-r);ctx.fillStyle='#fff5cc';ctx.fill();ctx.restore()}
+let previous=0;
+function animParticles(now){
+ if(!previous)previous=now;const dt=Math.min(2,(now-previous)/16.67||1);previous=now;
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.globalCompositeOperation='source-over';
+ for(const a of ambient){a.y-=a.v*dt;if(a.y<0){a.y=1;a.x=Math.random()}let x=a.x*canvas.width,y=a.y*canvas.height,alpha=.12+.45*(.5+.5*Math.sin(now*.0018+a.phase));ctx.globalAlpha=alpha;ctx.fillStyle='#ffda8a';ctx.shadowColor='#ffb943';ctx.shadowBlur=7;ctx.beginPath();ctx.arc(x,y,a.s,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;if(Math.sin(now*.0018+a.phase)>.97)star(x,y,a.s*3.5,alpha)}
+ ctx.globalAlpha=1;
+ if(!wand&&now>nextWand){let side=Math.random()<.5;wand={start:now,x0:canvas.width*(side?.03:.97),y0:canvas.height*(.15+Math.random()*.65),x1:canvas.width*(side?.65:.35),y1:canvas.height*(.1+Math.random()*.78),phase:Math.random()*6.28,duration:1000+Math.random()*700};nextWand=now+2800+Math.random()*3500}
+ if(wand){let t=(now-wand.start)/wand.duration;if(t<1){let x=wand.x0+(wand.x1-wand.x0)*t,y=wand.y0+(wand.y1-wand.y0)*t+Math.sin(t*6.28+wand.phase)*Math.min(65,canvas.height*.09)*Math.sin(t*Math.PI);for(let k=0;k<3;k++)trail(x+(Math.random()-.5)*9,y+(Math.random()-.5)*9);star(x,y,7,.65)}else{wand=null}}
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.008*dt;p.life=Math.max(0,p.life-p.decay*dt);let a=p.life*(.8+.2*Math.sin(now*.012+p.twinkle));let g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*4);g.addColorStop(0,'rgba('+p.color+','+a+')');g.addColorStop(.2,'rgba('+p.color+','+(a*.5)+')');g.addColorStop(1,'rgba('+p.color+',0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,p.size*4,0,Math.PI*2);ctx.fill();if(p.star)star(p.x,p.y,p.size*3.5,a,p.spin+now*.001)}
+ particles=particles.filter(p=>p.life>0);
+ for(let ring of rings){ring.r+=5*dt;ring.life=Math.max(0,ring.life-.045*dt);ctx.strokeStyle='rgba(255,219,132,'+(ring.life*.55)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(ring.x,ring.y,ring.r,0,Math.PI*2);ctx.stroke()}
+ rings=rings.filter(r=>r.life>0);ctx.globalAlpha=1;requestAnimationFrame(animParticles)
 }
-function trail(x,y,color='255,222,125'){
-  particles.push({x,y,vx:(Math.random()-.5)*1.6,vy:(Math.random()-.5)*1.6,life:1,size:Math.random()*4+1,color});
-}
-function animParticles(){
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  particles=particles.filter(p=>p.life>0);
-  for(const p of particles){
-    p.x+=p.vx; p.y+=p.vy; p.life=Math.max(0,p.life-0.015); p.size*=0.993;
-    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*4);
-    g.addColorStop(0,`rgba(${p.color},${p.life})`); g.addColorStop(1,`rgba(${p.color},0)`);
-    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,p.size*3.2,0,Math.PI*2); ctx.fill();
-  }
-  requestAnimationFrame(animParticles)
-}
-if(ctx && !reduceMotion) animParticles();
-function pointerSpark(e){trail(e.clientX,e.clientY,'255,223,150')}
-if(ctx && !reduceMotion) document.addEventListener('pointermove',pointerSpark,{passive:true});
+if(ctx&&!reduceMotion){requestAnimationFrame(animParticles);document.addEventListener('pointermove',e=>{let t=performance.now();if(t-lastPointer>16){trail(e.clientX,e.clientY);lastPointer=t}},{passive:true});document.addEventListener('pointerdown',e=>spell(e.clientX,e.clientY),{passive:true});document.addEventListener('click',e=>{if(e.detail===0){const b=e.target.getBoundingClientRect();spell(b.left+b.width/2,b.top+b.height/2)}},{passive:true})}
 function countdown(){
   const eventDate=new Date('2026-12-08T15:00:00-05:00').getTime();
   const now=Date.now(); let d=Math.max(0,eventDate-now);
