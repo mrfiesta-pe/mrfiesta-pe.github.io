@@ -114,7 +114,16 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
 .owl-mini,.fly-owl{mix-blend-mode:normal;clip-path:polygon(12% 7%,22% 17%,40% 43%,47% 43%,53% 43%,60% 43%,79% 17%,88% 8%,90% 27%,88% 43%,82% 55%,71% 64%,62% 68%,64% 80%,56% 91%,49% 94%,42% 90%,36% 81%,38% 68%,28% 64%,18% 54%,12% 40%,10% 24%)}
 .fly-snitch,.snitch-mini{clip-path:inset(39% 0 37% 0)}
 .footer a{color:inherit;text-decoration:none;letter-spacing:2px}
-.paper-content{display:flex;flex-direction:column;align-items:center;gap:12px}.kicker{margin:0;line-height:1.15;font-size:clamp(23px,6vw,34px)}.script{margin:0;line-height:1.3}.name{display:block;font-size:clamp(70px,19vw,120px);line-height:1.65;margin:12px 0 8px;padding:12px 0 18px;width:100%;color:#92600b;text-shadow:0 1px #ffe3a0,0 3px #6d400b,0 5px 8px #6a421b55}.age{margin:0 0 10px}.paper{padding:48px 9% 42px; background-size:100% 100%}.info{width:100%}.info small{width:100%}.cover-wrap{margin:auto}.footsteps{animation:footGlow 2s ease-in-out infinite alternate}@keyframes footGlow{to{opacity:.35}}@media(max-width:380px){.name{font-size:64px;line-height:1.75}.paper{padding:36px 9%}} </style>
+.paper-content{display:flex;flex-direction:column;align-items:center;gap:12px}.kicker{margin:0;line-height:1.15;font-size:clamp(23px,6vw,34px)}.script{margin:0;line-height:1.3}.name{display:block;font-size:clamp(70px,19vw,120px);line-height:1.65;margin:12px 0 8px;padding:12px 0 18px;width:100%;color:#92600b;text-shadow:0 1px #ffe3a0,0 3px #6d400b,0 5px 8px #6a421b55}.age{margin:0 0 10px}.paper{padding:48px 9% 42px; background-size:100% 100%}.info{width:100%}.info small{width:100%}.cover-wrap{margin:auto}.footsteps{animation:footGlow 2s ease-in-out infinite alternate}@keyframes footGlow{to{opacity:.35}}@media(max-width:380px){.name{font-size:64px;line-height:1.75}.paper{padding:36px 9%}} 
+/* Transparent asset rendering and sculpted stone age */
+.paper{background:none!important;isolation:isolate;overflow:visible;box-shadow:none!important}
+.paper::before{inset:0;background:none;opacity:1;mix-blend-mode:normal;z-index:-1;pointer-events:none}
+.paper-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;z-index:-1;pointer-events:none}
+.paper-content{position:relative;z-index:2}
+.age{display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:12px 0 18px!important;margin:0 0 12px!important;font-family:ParryHotter,Georgia,serif!important;font-size:clamp(48px,12vw,94px)!important;line-height:1.55!important;color:#77746e!important;text-shadow:0 1px #eee9dc,0 3px #b5b0a3,0 5px #484640,0 9px 12px #382b2155!important;letter-spacing:.025em}
+.name{margin-bottom:0!important;padding-bottom:0!important;line-height:1.45!important}
+.owl-mini,.fly-owl,.snitch-mini,.fly-snitch{clip-path:none!important}
+</style>
 </head>
 <body>
 <canvas id="magic-canvas"></canvas>
@@ -139,7 +148,7 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
       <img class="owl-mini" src="assets/owl.webp" alt="" />
       <img class="snitch-mini" src="assets/snitch.webp" alt="" />
       <img class="crest" src="assets/crest.webp" alt="Escudo de Hogwarts" />
-      <div class="paper">
+      <div class="paper"><img class="paper-art" id="paperArt" src="assets/parchment.webp" alt="" aria-hidden="true">
         <div class="paper-content">
           <p class="script">Estás cordialmente invitado al</p>
           <h2 class="kicker">Cumpleaños de</h2>
@@ -305,5 +314,23 @@ document.getElementById('icsBtn').addEventListener('click',()=>{
 <script id="mrfiesta-music-settings">
 (function(){const music=document.querySelector("audio#music")||document.querySelector("audio");if(!music)return;const start=0.2;let initialized=false;function seek(){if(Number.isFinite(music.duration)&&start<music.duration&&music.currentTime<start-.25)music.currentTime=start;}music.addEventListener("loadedmetadata",seek);music.addEventListener("play",seek);if(music.readyState>=1)seek();})();
 </script>
-</body>
+<script>
+/* Remove only near-neutral light background pixels connected to the outer edge.
+   Preserve the actual object and any existing alpha channel. */
+(async function(){
+ const jobs=[['.paper-art','papergamino.png','parchment'],['.owl-mini,.fly-owl','hedwig.png','owl'],['.snitch-mini,.fly-snitch','snitch.png','snitch'],['.crest','crest.png','crest']];
+ async function load(src){return await new Promise((ok,fail)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=fail;im.src=src})}
+ async function clean(selector,newFile,kind){
+  const nodes=[...document.querySelectorAll(selector)];if(!nodes.length)return;
+  let img;try{img=await load('assets/'+newFile)}catch{try{img=await load(nodes[0].getAttribute('src'))}catch{return}}
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0);const p=x.getImageData(0,0,c.width,c.height),d=p.data,w=c.width,ht=c.height,N=w*ht;
+  const seen=new Uint8Array(N),q=new Int32Array(N);let a=0,b=0;
+  function push(i){if(i<0||i>=N||seen[i])return;seen[i]=1;let j=i*4,r=d[j],g=d[j+1],v=d[j+2];if(d[j+3]<15||(Math.min(r,g,v)>205&&Math.max(r,g,v)-Math.min(r,g,v)<19)){q[b++]=i;d[j+3]=0}}
+  for(let xx=0;xx<w;xx++){push(xx);push((ht-1)*w+xx)}for(let yy=0;yy<ht;yy++){push(yy*w);push(yy*w+w-1)}
+  while(a<b){let i=q[a++],xx=i%w;if(xx>0)push(i-1);if(xx<w-1)push(i+1);if(i>=w)push(i-w);if(i<N-w)push(i+w)}
+  x.putImageData(p,0,0);const url=c.toDataURL('image/png');nodes.forEach(n=>n.src=url);
+ }
+ await Promise.all(jobs.map(j=>clean(...j)));
+})();
+</script></body>
 </html>
