@@ -17,10 +17,10 @@ body::before{content:"";position:fixed;inset:0;background:radial-gradient(circle
 button,a{font:inherit}
 #magic-canvas{position:fixed;inset:0;pointer-events:none;z-index:50}
 #opening{position:fixed;inset:0;z-index:100;background:linear-gradient(180deg,#08070b,#100a12);display:grid;place-items:center;padding:20px}
-.cover-wrap{position:relative;width:min(86vw,420px);aspect-ratio:1/1;filter:drop-shadow(0 20px 40px rgba(0,0,0,.65));}
-.cover-wrap img{width:100%;height:100%;object-fit:contain;border-radius:18px;user-select:none;-webkit-user-drag:none}
-.seal-btn{position:absolute;left:30%;top:52%;width:18%;aspect-ratio:1/1;border-radius:50%;border:none;background:transparent;cursor:pointer}
-.seal-btn::after{content:'Abrir\A invitación';white-space:pre;position:absolute;left:50%;top:115%;transform:translateX(-50%);padding:8px 12px;border-radius:999px;color:#fff6d6;background:linear-gradient(180deg,rgba(109,24,24,.95),rgba(59,12,12,.95));border:1px solid rgba(255,215,145,.5);box-shadow:0 10px 20px rgba(0,0,0,.45);font-size:clamp(12px,2vw,15px);letter-spacing:.04em}
+.cover-wrap{position:relative;width:min(86vw,420px);aspect-ratio:1.39;overflow:hidden;border-radius:12px;box-shadow:0 20px 40px rgba(0,0,0,.65)}
+.cover-wrap img{position:absolute;left:50%;top:50%;width:107%;height:auto;transform:translate(-50%,-50%) rotate(-90deg);user-select:none;-webkit-user-drag:none}
+.seal-btn{position:absolute;left:50%;top:68%;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:none;background:transparent;cursor:pointer}
+.seal-btn::after{content:'Abrir invitación';white-space:nowrap;position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:8px 12px;border-radius:999px;color:#fff6d6;background:linear-gradient(180deg,rgba(109,24,24,.95),rgba(59,12,12,.95));border:1px solid rgba(255,215,145,.5);box-shadow:0 10px 20px rgba(0,0,0,.45);font-size:clamp(12px,2vw,15px);letter-spacing:.04em}
 .intro-copy{max-width:500px;text-align:center;color:#f2e2b1;margin-top:16px;line-height:1.4;font-size:clamp(14px,3.3vw,18px)}
 .glow-ring{position:absolute;inset:-8%;background:radial-gradient(circle,rgba(255,227,127,.18),transparent 60%);filter:blur(18px);z-index:-1;animation:pulse 3s infinite}
 @keyframes pulse{50%{opacity:.6;transform:scale(1.05)}}
@@ -93,7 +93,7 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
 #opening{transition:opacity .5s ease}
 .cover-wrap img{transition:transform .5s ease,opacity .5s ease}
 #opening.opened{opacity:0;pointer-events:none}
-#opening.opened img{transform:translateY(-32px) scale(1.08);opacity:0}
+#opening.opened img{transform:translate(-50%,calc(-50% - 32px)) rotate(-90deg) scale(1.08);opacity:0}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
