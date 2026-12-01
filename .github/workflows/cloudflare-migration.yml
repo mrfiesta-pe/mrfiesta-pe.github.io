@@ -1,0 +1,53 @@
+name: Publicar copia en Cloudflare Pages
+
+on:
+  push:
+    branches: [cloudflare-migration]
+    paths: ['.github/workflows/cloudflare-migration.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: cloudflare-migration
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/cloudflare-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 18335ef01dc718d1bfa85d28e544730
+      PAGES_PROJECT: mrfiesta-pe-migracion
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar archivos públicos
+        run: |
+          mkdir -p "$RUNNER_TEMP/pages"
+          git archive HEAD | tar -xf - -C "$RUNNER_TEMP/pages" \
+            --exclude=.github --exclude=scripts --exclude=mr-fiesta-live.old \
+            --exclude=mr-fiesta-live --exclude=galeria-respaldo-2026-07-29-v1 \
+            --exclude=contratos.html --exclude=CRMFIESTA.html \
+            --exclude=firma_andre.png --exclude=firma-andre.png --exclude=desktop.ini
+          test -f "$RUNNER_TEMP/pages/index.html"
+          test -f "$RUNNER_TEMP/pages/live/index.html"
+          test -f "$RUNNER_TEMP/pages/galeria/index.html"
+      - name: Crear proyecto y publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Falta el secreto CLOUDFLARE_API_TOKEN}"
+          status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")
+          case "$status" in
+            200) ;;
+            404) npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=cloudflare-migration ;;
+            *) echo "Cloudflare devolvió HTTP $status al verificar el proyecto"; exit 1 ;;
+          esac
+          npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=cloudflare-migration
