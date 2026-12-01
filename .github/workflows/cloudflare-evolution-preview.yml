@@ -1,0 +1,86 @@
+name: Vista previa de MR Fiesta Evolution
+
+on:
+  push:
+    branches: [cloudflare-migration]
+    paths: ['.github/workflows/cloudflare-evolution-preview.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/cloudflare-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: 18335ef081dc718d1bfa85d28e544730
+      PAGES_PROJECT: mrfiesta-pe
+      PREVIEW_BRANCH: evolution-preview
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mrfiestalima/mrfiesta-evolution
+          ref: 8c8275074a1d7edc05ffe39e01ed299eb5848978
+          path: evolution-source
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compilar Evolution para Cloudflare
+        working-directory: evolution-source
+        env:
+          VITE_BASE_PATH: /
+          VITE_SITE_URL: https://mrfiesta-pe.pages.dev/
+          VITE_MEDIA_BASE_URL: ${{ vars.EVOLUTION_MEDIA_BASE_URL }}
+          VITE_SUPABASE_URL: ${{ vars.EVOLUTION_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EVOLUTION_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          npm ci
+          npm run build
+      - name: Integrar la web y conservar el catálogo existente
+        run: |
+          npm_site="$RUNNER_TEMP/pages"
+          mkdir -p "$npm_site"
+          git archive HEAD | tar -xf - -C "$npm_site" \
+            --exclude=.github --exclude=scripts --exclude=mr-fiesta-live.old \
+            --exclude=mr-fiesta-live --exclude=galeria-respaldo-2026-07-29-v1 \
+            --exclude=contratos.html --exclude=CRMFIESTA.html \
+            --exclude=firma_andre.png --exclude=firma-andre.png --exclude=desktop.ini
+          mv "$npm_site/index.html" "$npm_site/catalogo-original.html"
+          cp -an evolution-source/dist/. "$npm_site/"
+          for route in index.html catalogo-original.html luana-10/index.html galeria/admin.html live/index.html; do
+            test -s "$npm_site/$route"
+          done
+          grep -q 'La fiesta evolucionó' "$npm_site/index.html"
+          python - "$npm_site/index.html" <<'PY'
+          from pathlib import Path
+          import sys
+
+          homepage = Path(sys.argv[1])
+          html = homepage.read_text(encoding="utf-8")
+          footer = (
+              '<footer style="padding:1.5rem;text-align:center;background:#101015;color:#fff">'
+              '<a href="/catalogo-original.html#gallery" style="color:inherit;text-decoration:underline">'
+              'Ver todos nuestros videos y fotos</a></footer>'
+          )
+          if '</body>' not in html:
+              raise ValueError("No se encontró el cierre de la portada")
+          homepage.write_text(html.replace('</body>', footer + '</body>', 1), encoding="utf-8")
+          PY
+      - name: Publicar vista previa
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Falta el secreto CLOUDFLARE_API_TOKEN}"
+          project_url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT"
+          production_branch=$(curl --silent --show-error --fail \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$project_url" \
+            | jq -er '.result.production_branch | strings | select(length > 0)')
+          test "$production_branch" != "$PREVIEW_BRANCH"
+          npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/pages" \
+            --project-name="$PAGES_PROJECT" --branch="$PREVIEW_BRANCH"
