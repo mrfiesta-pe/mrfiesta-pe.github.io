@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      CLOUDFLARE_ACCOUNT_ID: 18335ef01dc718d1bfa85d28e544730
+      CLOUDFLARE_ACCOUNT_ID: 18335ef081dc718d1bfa85d28e544730
       PAGES_PROJECT: mrfiesta-pe-migracion
     steps:
       - uses: actions/checkout@v4
@@ -47,7 +47,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")
           case "$status" in
             200) ;;
-            404) npx --yes wrangler@4 pages project create "$PAGES_PROJECT" --production-branch=cloudflare-migration ;;
+            404) npx --yes wrangler@4.169.1 pages project create "$PAGES_PROJECT" --production-branch=cloudflare-migration ;;
             *) echo "Cloudflare devolvió HTTP $status al verificar el proyecto"; exit 1 ;;
           esac
-          npx --yes wrangler@4 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=cloudflare-migration
+          npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=cloudflare-migration
