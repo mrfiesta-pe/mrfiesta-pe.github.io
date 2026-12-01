@@ -47,7 +47,17 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")
           case "$status" in
             200) ;;
-            404) npx --yes wrangler@4.169.1 pages project create "$PAGES_PROJECT" --production-branch=cloudflare-migration ;;
+            404)
+              payload=$(jq -cn --arg name "$PAGES_PROJECT" '{name:$name,production_branch:"cloudflare-migration"}')
+              curl --silent --show-error --fail-with-body \
+                --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                --header "Content-Type: application/json" --data "$payload" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+                --output "$RUNNER_TEMP/pages-project-response.json" || {
+                  jq '{errors: [.errors[]? | {code,message}]}' "$RUNNER_TEMP/pages-project-response.json"
+                  exit 1
+                }
+              ;;
             *) echo "Cloudflare devolvió HTTP $status al verificar el proyecto"; exit 1 ;;
           esac
           npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=cloudflare-migration
