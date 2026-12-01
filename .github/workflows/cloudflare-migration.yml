@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: 18335ef081dc718d1bfa85d28e544730
-      PAGES_PROJECT: mrfiesta-pe-migracion
+      PAGES_PROJECT: mrfiesta-pe
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,17 +47,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT")
           case "$status" in
             200) ;;
-            404)
-              payload=$(jq -cn --arg name "$PAGES_PROJECT" '{name:$name,production_branch:"cloudflare-migration"}')
-              curl --silent --show-error --fail-with-body \
-                --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-                --header "Content-Type: application/json" --data "$payload" \
-                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
-                --output "$RUNNER_TEMP/pages-project-response.json" || {
-                  jq '{errors: [.errors[]? | {code,message}]}' "$RUNNER_TEMP/pages-project-response.json"
-                  exit 1
-                }
-              ;;
+            404) echo 'El proyecto mrfiesta-pe todavía no aparece en esta cuenta'; exit 1 ;;
             *) echo "Cloudflare devolvió HTTP $status al verificar el proyecto"; exit 1 ;;
           esac
-          npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=cloudflare-migration
+          npx --yes wrangler@4.169.1 pages deploy "$RUNNER_TEMP/pages" --project-name="$PAGES_PROJECT" --branch=main
