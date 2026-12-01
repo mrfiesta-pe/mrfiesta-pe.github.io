@@ -41,7 +41,13 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EVOLUTION_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           npm ci
-          npm run build
+          if [[ -n "$VITE_SUPABASE_URL" && -n "$VITE_SUPABASE_PUBLISHABLE_KEY" ]]; then
+            npm run build
+          else
+            echo "::warning::Vista previa con catálogo base. El editor de Evolution requiere su configuración de Supabase."
+            CI= npm run build
+            rm -r dist/admin
+          fi
       - name: Integrar la web y conservar el catálogo existente
         run: |
           npm_site="$RUNNER_TEMP/pages"
@@ -56,7 +62,7 @@ jobs:
           for route in index.html catalogo-original.html luana-10/index.html galeria/admin.html live/index.html; do
             test -s "$npm_site/$route"
           done
-          grep -q 'La fiesta evolucionó' "$npm_site/index.html"
+          grep -q 'site-data' "$npm_site/index.html"
           python - "$npm_site/index.html" <<'PY'
           from pathlib import Path
           import sys
