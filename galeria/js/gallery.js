@@ -1,7 +1,12 @@
 import { db as _supabase } from './services/supabase.js';
 import { APPS_SCRIPT_URL } from './core/config.js';
 
-const slugGaleria = new URLSearchParams(location.search).get('galeria');
+const parametros = new URLSearchParams(location.search);
+const slugGaleria = parametros.get('galeria');
+const aulaTurquesa = parametros.get('aula') === 'turquesa';
+const tokenAula = aulaTurquesa ? location.hash.slice(1) : '';
+let enviandoAula = false;
+let seleccionAulaPendiente = false;
 let galeriaUuid='', folderIdDrive='', subfolderIdDrive='', limiteMaximo=100, conMarcaAgua=true, galeriaAprobada=false;
 let fotosSeleccionadas=[], fotosYaRegistradas=new Set(), seleccionYaEnviada=false, fotos=[], indiceLightbox=0;
 let temporizadorAutoguardado=null, guardadoEnCurso=false, versionSeleccion=0;
@@ -27,6 +32,11 @@ function actualizarContadorUI(){
     $('#contador-favoritas').textContent=`${count} / ${limiteMaximo} seleccionadas`;
     $('#barra-progreso').style.width=`${Math.min(100,count/limiteMaximo*100)}%`;
     $('#estado-contador').textContent=galeriaAprobada?'Selección aprobada':faltan?`Aún puedes elegir ${faltan}`:'Límite cubierto';
+    if(aulaTurquesa){
+        const boton=$('#btn-enviar');
+        boton.disabled=seleccionYaEnviada||enviandoAula||count!==4;
+        $('#estado-contador').textContent=seleccionYaEnviada?'Confirmada para imprimir':faltan?`Faltan ${faltan} para imprimir`:'Lista para confirmar';
+    }
 }
 
 function claveBorrador(){
@@ -112,6 +122,7 @@ function renderizarFotos(lista){
 }
 
 function alternarSeleccion(idFoto,card){
+    if(aulaTurquesa&&(enviandoAula||seleccionYaEnviada||seleccionAulaPendiente))return;
     if(galeriaAprobada){
         toast('Esta galería ya fue aprobada.');
         return;
@@ -207,6 +218,81 @@ async function inicializarGaleria(){
     }
 }
 
+async function solicitarAula(action, datos={}){
+    const respuesta=await fetch(APPS_SCRIPT_URL,{
+        method:'POST',
+        referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify({action,token:tokenAula,...datos})
+    });
+    if(!respuesta.ok)throw new Error('No se pudo conectar con la galería.');
+    return respuesta.json();
+}
+
+function mostrarEstadoAula(){
+    $('#btn-enviar').textContent=seleccionYaEnviada?'Selección confirmada':'Confirmar 4 fotos';
+    $('#texto-instruccion').textContent=seleccionYaEnviada
+        ?'Tus 4 fotos quedaron confirmadas para imprimir.'
+        :'Marca con el corazón 4 fotos y confirma cuáles quieres imprimir.';
+    $('#estado-hero').textContent=seleccionYaEnviada?'Selección confirmada':'Selecciona 4 fotos para imprimir';
+    actualizarContadorUI();
+}
+
+async function inicializarAula(){
+    limiteMaximo=4;
+    mostrarEstadoAula();
+    $('#titulo-evento').textContent='Aula Turquesa';
+    document.title='Aula Turquesa · Mr. Fiesta';
+    $('#explorar').addEventListener('click',evento=>{
+        evento.preventDefault();
+        $('#galeria').scrollIntoView({behavior:'smooth'});
+    });
+    if(!/^[a-f0-9]{64}$/.test(tokenAula)){
+        mostrarError('Este enlace no está disponible.');
+        return;
+    }
+    try{
+        const resultado=await solicitarAula('verAulaTurquesa');
+        if(!resultado.success){
+            mostrarError(resultado.error);
+            return;
+        }
+        fotos=resultado.fotos;
+        fotosSeleccionadas=resultado.seleccion;
+        seleccionYaEnviada=resultado.confirmada;
+        seleccionAulaPendiente=!seleccionYaEnviada&&fotosSeleccionadas.length===4;
+        $('#hero-media').style.backgroundImage=`url("${fotos[0].url}")`;
+        renderizarFotos(fotos);
+        mostrarEstadoAula();
+    }catch(_){
+        mostrarError('No fue posible cargar las fotografías. Recarga esta página para reintentar.');
+    }
+}
+
+async function enviarSeleccionAula(){
+    if(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==4)return;
+    enviandoAula=true;
+    $('#dialog-confirmar').close();
+    $('#btn-enviar').textContent='Enviando…';
+    actualizarContadorUI();
+    try{
+        const resultado=await solicitarAula('confirmarAulaTurquesa',{ids:fotosSeleccionadas});
+        if(!resultado.success){
+            toast(resultado.error);
+            return;
+        }
+        fotosSeleccionadas=resultado.seleccion;
+        seleccionYaEnviada=true;
+        renderizarFotos(fotos);
+        toast('Tus 4 fotos quedaron confirmadas para imprimir.');
+    }catch(_){
+        toast('No se pudo confirmar. Intenta otra vez.');
+    }finally{
+        enviandoAula=false;
+        mostrarEstadoAula();
+    }
+}
+
 function actualizarEstadoFinal(){
     const btn=$('#btn-enviar');
     if(galeriaAprobada){
@@ -245,6 +331,7 @@ function mostrarError(text){
 }
 
 function abrirConfirmacion(){
+    if(aulaTurquesa&&(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==4))return;
     if(!fotosSeleccionadas.length){
         toast('Elige al menos una fotografía.');
         return;
@@ -254,6 +341,7 @@ function abrirConfirmacion(){
 }
 
 async function enviarSeleccion(){
+    if(aulaTurquesa)return enviarSeleccionAula();
     const dialog=$('#dialog-confirmar'),confirmar=$('#confirmar-envio');
     dialog.close();
     confirmar.disabled=true;
@@ -326,4 +414,5 @@ $('#modal-lightbox').addEventListener('touchend',e=>{
     if(Math.abs(d)>45)moverLightbox(d>0?-1:1);
 },{passive:true});
 
-inicializarGaleria();
+if(aulaTurquesa)inicializarAula();
+else inicializarGaleria();
