@@ -4,18 +4,27 @@ import { APPS_SCRIPT_URL } from './core/config.js';
 let listaClientesGlobal = [];
 let seleccionesPorGaleria = {};
 const $ = selector => document.querySelector(selector);
+const accesoAula = new URLSearchParams(location.hash.slice(1)).get('aula-admin');
 
 function escapeHtml(value) { const node = document.createElement('div'); node.textContent = value ?? ''; return node.innerHTML; }
 function toast(texto) { const item = document.createElement('div'); item.className = 'toast'; item.textContent = texto; $('#toast-stack').append(item); setTimeout(() => item.remove(), 3600); }
 
 async function cargarClientes() {
-  const [{ data, error }, { data: selecciones }] = await Promise.all([
+  const [{ data, error }, { data: selecciones }, aula] = await Promise.all([
     _supabase.from('galerias').select('*').order('id', { ascending: false }),
-    _supabase.from('selecciones').select('galeria_id')
+    _supabase.from('selecciones').select('galeria_id'),
+    accesoAula ? consultarAula('listarAulaAdmin').catch(error => {
+      toast(error.message);
+      return {galerias: []};
+    }) : {galerias: []}
   ]);
   if (error) { $('#lista-galerias').innerHTML = '<div class="empty">No se pudieron cargar las galerías.</div>'; toast(error.message); return; }
   seleccionesPorGaleria = (selecciones || []).reduce((resultado, fila) => { resultado[fila.galeria_id] = (resultado[fila.galeria_id] || 0) + 1; return resultado; }, {});
-  listaClientesGlobal = data || [];
+  const familias = aula.galerias.map(galeria => ({
+    id: `aula-${galeria.codigo}`, client_name: galeria.nombre, aprobado: galeria.aprobada, aula: galeria
+  }));
+  familias.forEach(item => { seleccionesPorGaleria[item.id] = item.aula.seleccionadas; });
+  listaClientesGlobal = [...familias, ...(data || [])];
   actualizarKpis();
   renderizarGalerias();
 }
@@ -37,6 +46,10 @@ function renderizarGalerias() {
   if (!galerias.length) { lista.innerHTML = '<div class="empty">No encontramos galerías con esos filtros.</div>'; return; }
   lista.innerHTML = '';
   galerias.forEach(item => {
+    if (item.aula) {
+      lista.append(tarjetaAula(item.aula));
+      return;
+    }
     const aprobado = item.aprobado === true;
     const seleccionadas = seleccionesPorGaleria[item.id] || 0;
     const album = seleccionadas ? `<a class="album-review" href="album.html?galeria=${encodeURIComponent(item.slug)}" target="_blank" title="Ver álbum de revisión"><i data-lucide="book-open" size="14"></i></a>` : '';
@@ -50,6 +63,102 @@ function renderizarGalerias() {
     lista.append(card);
   });
   lucide.createIcons();
+}
+
+async function consultarAula(action, valores = {}) {
+  const respuesta = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST', referrerPolicy: 'no-referrer',
+    headers: {'Content-Type': 'text/plain;charset=utf-8'},
+    body: JSON.stringify({action, admin: accesoAula, ...valores})
+  });
+  if (!respuesta.ok) throw new Error('No se pudo conectar con Aula Turquesa.');
+  const datos = await respuesta.json();
+  if (!datos.success) throw new Error(datos.error || 'No se pudo cargar Aula Turquesa.');
+  return datos;
+}
+
+function tarjetaAula(familia) {
+  const tarjeta = document.createElement('article');
+  tarjeta.className = 'gallery-card';
+  const estado = familia.aprobada ? 'Descarga activa' : familia.confirmada ? 'Lista para aprobar' : 'Esperando selección';
+  tarjeta.innerHTML = `
+    <div class="card-art"><span>Aula Turquesa</span></div>
+    <h3 class="card-title">${escapeHtml(familia.nombre)}</h3>
+    <div class="card-data">
+      <span class="pill">${familia.seleccionadas} / ${familia.limite} seleccionadas</span>
+      <span class="pill ${familia.aprobada ? 'approved' : 'pending'}">${estado}</span>
+    </div>
+    <div class="card-actions">
+      <a data-link="familia" target="_blank" rel="noopener noreferrer" title="Ver galería"><i data-lucide="external-link" size="14"></i></a>
+      <button type="button" data-action="copiar">Copiar enlace</button>
+      <button type="button" data-action="limite">Editar cupo</button>
+      <button type="button" data-action="aprobar" class="approve" ${familia.confirmada ? '' : 'disabled'}>${familia.aprobada ? 'Bloquear descarga' : 'Aprobar descarga'}</button>
+    </div>
+    <div class="card-actions" data-entrega></div>`;
+  const enlace = tarjeta.querySelector('[data-link="familia"]');
+  enlace.href = familia.enlace;
+  tarjeta.querySelector('[data-action="copiar"]').onclick = () => copiarAula(familia.enlace);
+  const botonLimite = tarjeta.querySelector('[data-action="limite"]');
+  botonLimite.onclick = () => {
+    const valor = prompt(`Nuevo cupo (hasta ${familia.total} fotos)`, familia.limite);
+    if (valor === null) return;
+    const limite = Number(valor);
+    if (!Number.isInteger(limite) || limite < Math.max(1, familia.seleccionadas) || limite > familia.total) {
+      toast('Indica un cupo válido que conserve las fotos elegidas.');
+      return;
+    }
+    if (limite === familia.limite) return;
+    if (familia.aprobada && !confirm('Cambiar el cupo reabre la selección y bloquea la descarga hasta una nueva aprobación. ¿Continuar?')) return;
+    guardarAula(botonLimite, 'limiteAulaAdmin', {codigo: familia.codigo, limite}, 'Cupo actualizado.');
+  };
+  const botonAprobar = tarjeta.querySelector('[data-action="aprobar"]');
+  botonAprobar.onclick = () => {
+    const aprobar = !familia.aprobada;
+    const pregunta = aprobar
+      ? '¿Habilitar el enlace de Drive para descargar solo los originales elegidos? Quien reciba ese enlace podrá abrirlo.'
+      : '¿Bloquear el enlace de descarga en Drive?';
+    if (!confirm(pregunta)) return;
+    guardarAula(botonAprobar, 'aprobarAulaAdmin', {codigo: familia.codigo, aprobar}, aprobar ? 'Descarga habilitada.' : 'Descarga bloqueada.');
+  };
+  const entrega = tarjeta.querySelector('[data-entrega]');
+  if (familia.impresion) {
+    const imprimir = document.createElement('a');
+    imprimir.href = familia.impresion;
+    imprimir.target = '_blank';
+    imprimir.rel = 'noopener noreferrer';
+    imprimir.textContent = 'Ver selección';
+    entrega.append(imprimir);
+  }
+  if (familia.descarga) {
+    const copiar = document.createElement('button');
+    copiar.textContent = 'Copiar descarga';
+    copiar.onclick = () => copiarAula(familia.descarga);
+    entrega.append(copiar);
+  }
+  if (!entrega.children.length) entrega.remove();
+  return tarjeta;
+}
+
+async function copiarAula(enlace) {
+  try {
+    await navigator.clipboard.writeText(enlace);
+    toast('Enlace copiado.');
+  } catch (_) {
+    prompt('Copia el enlace', enlace);
+  }
+}
+
+async function guardarAula(boton, action, valores, mensaje) {
+  boton.disabled = true;
+  try {
+    await consultarAula(action, valores);
+    toast(mensaje);
+    await cargarClientes();
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    boton.disabled = false;
+  }
 }
 
 async function cambiarLimite(id, actual) { const valor = prompt('Nuevo límite de fotografías:', actual); if (valor === null || !Number.isInteger(Number(valor)) || Number(valor) < 1) return; const { error } = await _supabase.from('galerias').update({ limite_fotos: parseInt(valor) }).eq('id', id); if (error) toast(error.message); else { toast('Límite actualizado.'); cargarClientes(); } }
