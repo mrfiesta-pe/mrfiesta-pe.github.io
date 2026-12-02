@@ -7,6 +7,8 @@ const aulaTurquesa = parametros.get('aula') === 'turquesa';
 const tokenAula = aulaTurquesa ? location.hash.slice(1) : '';
 let enviandoAula = false;
 let seleccionAulaPendiente = false;
+let seleccionAulaBase = [];
+let descargaAula = '';
 let galeriaUuid='', folderIdDrive='', subfolderIdDrive='', limiteMaximo=100, conMarcaAgua=true, galeriaAprobada=false;
 let fotosSeleccionadas=[], fotosYaRegistradas=new Set(), seleccionYaEnviada=false, fotos=[], indiceLightbox=0;
 let temporizadorAutoguardado=null, guardadoEnCurso=false, versionSeleccion=0;
@@ -34,7 +36,7 @@ function actualizarContadorUI(){
     $('#estado-contador').textContent=galeriaAprobada?'Selección aprobada':faltan?`Aún puedes elegir ${faltan}`:'Límite cubierto';
     if(aulaTurquesa){
         const boton=$('#btn-enviar');
-        boton.disabled=seleccionYaEnviada||enviandoAula||count!==4;
+        boton.disabled=seleccionYaEnviada||enviandoAula||count!==limiteMaximo;
         $('#estado-contador').textContent=seleccionYaEnviada?'Confirmada para imprimir':faltan?`Faltan ${faltan} para imprimir`:'Lista para confirmar';
     }
 }
@@ -123,6 +125,10 @@ function renderizarFotos(lista){
 
 function alternarSeleccion(idFoto,card){
     if(aulaTurquesa&&(enviandoAula||seleccionYaEnviada||seleccionAulaPendiente))return;
+    if(aulaTurquesa&&seleccionAulaBase.includes(idFoto)){
+        toast('Esta foto ya estaba confirmada. Puedes agregar más hasta completar el cupo.');
+        return;
+    }
     if(galeriaAprobada){
         toast('Esta galería ya fue aprobada.');
         return;
@@ -230,12 +236,30 @@ async function solicitarAula(action, datos={}){
 }
 
 function mostrarEstadoAula(){
-    $('#btn-enviar').textContent=seleccionYaEnviada?'Selección confirmada':'Confirmar 4 fotos';
-    $('#texto-instruccion').textContent=seleccionYaEnviada
-        ?'Tus 4 fotos quedaron confirmadas para imprimir.'
-        :'Marca con el corazón 4 fotos y confirma cuáles quieres imprimir.';
-    $('#estado-hero').textContent=seleccionYaEnviada?'Selección confirmada':'Selecciona 4 fotos para imprimir';
+    const descarga=$('#enlace-descarga');
+    $('#btn-enviar').textContent=seleccionYaEnviada?'Selección confirmada':`Confirmar ${limiteMaximo} fotos`;
+    $('#btn-enviar').hidden=Boolean(descargaAula);
+    if(descargaAula){
+        descarga.href=descargaAula;
+        descarga.classList.add('show');
+    }else{
+        descarga.removeAttribute('href');
+        descarga.classList.remove('show');
+    }
+    $('#texto-instruccion').textContent=descargaAula?'Tu selección fue aprobada. Puedes descargar tus fotos originales.'
+        :seleccionYaEnviada?`Tus ${limiteMaximo} fotos quedaron confirmadas para imprimir.`
+        :`Marca tus fotos favoritas hasta completar ${limiteMaximo} y confirma la selección.`;
+    $('#estado-hero').textContent=seleccionYaEnviada?'Selección confirmada':`Selecciona ${limiteMaximo} fotos para imprimir`;
     actualizarContadorUI();
+}
+
+function aplicarEstadoAula(resultado){
+    limiteMaximo=resultado.limite??limiteMaximo;
+    fotosSeleccionadas=resultado.seleccion;
+    seleccionYaEnviada=resultado.confirmada??true;
+    seleccionAulaBase=resultado.base??[];
+    seleccionAulaPendiente=resultado.pendiente??(!seleccionYaEnviada&&fotosSeleccionadas.length===limiteMaximo);
+    descargaAula=resultado.descarga??'';
 }
 
 async function inicializarAula(){
@@ -258,9 +282,7 @@ async function inicializarAula(){
             return;
         }
         fotos=resultado.fotos;
-        fotosSeleccionadas=resultado.seleccion;
-        seleccionYaEnviada=resultado.confirmada;
-        seleccionAulaPendiente=!seleccionYaEnviada&&fotosSeleccionadas.length===4;
+        aplicarEstadoAula(resultado);
         $('#hero-media').style.backgroundImage=`url("${fotos[0].url}")`;
         renderizarFotos(fotos);
         mostrarEstadoAula();
@@ -270,7 +292,7 @@ async function inicializarAula(){
 }
 
 async function enviarSeleccionAula(){
-    if(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==4)return;
+    if(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==limiteMaximo)return;
     enviandoAula=true;
     $('#dialog-confirmar').close();
     $('#btn-enviar').textContent='Enviando…';
@@ -281,10 +303,9 @@ async function enviarSeleccionAula(){
             toast(resultado.error);
             return;
         }
-        fotosSeleccionadas=resultado.seleccion;
-        seleccionYaEnviada=true;
+        aplicarEstadoAula(resultado);
         renderizarFotos(fotos);
-        toast('Tus 4 fotos quedaron confirmadas para imprimir.');
+        toast(`Tus ${limiteMaximo} fotos quedaron confirmadas para imprimir.`);
     }catch(_){
         toast('No se pudo confirmar. Intenta otra vez.');
     }finally{
@@ -331,7 +352,7 @@ function mostrarError(text){
 }
 
 function abrirConfirmacion(){
-    if(aulaTurquesa&&(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==4))return;
+    if(aulaTurquesa&&(enviandoAula||seleccionYaEnviada||fotosSeleccionadas.length!==limiteMaximo))return;
     if(!fotosSeleccionadas.length){
         toast('Elige al menos una fotografía.');
         return;
