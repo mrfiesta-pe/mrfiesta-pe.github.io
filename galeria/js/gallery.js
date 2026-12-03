@@ -96,9 +96,9 @@ function observadorImagenes(){
     const io=new IntersectionObserver(entries=>entries.forEach(e=>{
         if(!e.isIntersecting)return;
         const img=e.target;
+        img.addEventListener('load',()=>img.closest('.photo-card').classList.add('is-visible'),{once:true});
         img.src=img.dataset.src;
         delete img.dataset.src;
-        img.onload=()=>img.closest('.photo-card').classList.add('is-visible');
         io.unobserve(img);
     }),{rootMargin:'400px'});
     document.querySelectorAll('img[data-src]').forEach(i=>io.observe(i));
@@ -111,12 +111,28 @@ function renderizarFotos(lista){
         const selected=fotosSeleccionadas.includes(foto.id), card=document.createElement('article');
         card.className=`photo-card ${selected?'is-selected':''}`;
         card.dataset.id=foto.id;
-        card.innerHTML=`<img data-src="${foto.url}" alt="Fotografía ${index+1}" loading="lazy"><div class="photo-overlay"></div>${conMarcaAgua?'<div class="watermark">MR. FIESTA</div>':''}<button class="favorite" aria-label="${selected?'Quitar de':'Añadir a'} favoritos"><i data-lucide="heart" size="18"></i></button>`;
+        const sinVista=aulaTurquesa&&!foto.url;
+        const origen=sinVista?'style="display:none"':`data-src="${foto.url}"`;
+        card.innerHTML=`<img ${origen} alt="Fotografía ${index+1}" loading="lazy"><div class="photo-overlay"></div>${conMarcaAgua?'<div class="watermark">MR. FIESTA</div>':''}<button class="favorite" aria-label="${selected?'Quitar de':'Añadir a'} favoritos"><i data-lucide="heart" size="18"></i></button>`;
         card.querySelector('img').addEventListener('click',()=>abrirLightbox(index));
-        card.querySelector('.favorite').addEventListener('click',event=>{
+        const favorito=card.querySelector('.favorite');
+        favorito.disabled=sinVista;
+        favorito.addEventListener('click',event=>{
             event.stopPropagation();
             alternarSeleccion(foto.id,card);
         });
+        if(sinVista){
+            card.classList.add('is-visible');
+            const espera=document.createElement('button');
+            espera.type='button';
+            espera.className='empty';
+            espera.dataset.vistaPendiente='';
+            espera.disabled=true;
+            espera.textContent='Cargando foto…';
+            espera.style.cssText='width:100%;min-height:190px;border:0';
+            espera.addEventListener('click',()=>cargarLoteAula([foto]));
+            card.append(espera);
+        }
         grid.append(card);
     });
     lucide.createIcons();
@@ -158,7 +174,7 @@ function abrirLightbox(index){
     img.style.transform='scale(1)';
     $('#modal-lightbox').classList.add('open');
     document.body.style.overflow='hidden';
-    if(fotos[index+1])new Image().src=fotos[index+1].url;
+    if(fotos[index+1]?.url)new Image().src=fotos[index+1].url;
     actualizarFavoritoLightbox();
 }
 
@@ -169,7 +185,10 @@ function cerrarLightbox(){
 
 function moverLightbox(delta){
     if(!fotos.length)return;
-    abrirLightbox((indiceLightbox+delta+fotos.length)%fotos.length);
+    for(let paso=1;paso<fotos.length;paso++){
+        const indice=(indiceLightbox+paso*delta+fotos.length)%fotos.length;
+        if(fotos[indice].url){abrirLightbox(indice);return;}
+    }
 }
 
 function actualizarFavoritoLightbox(){
@@ -235,6 +254,52 @@ async function solicitarAula(action, datos={}){
     return respuesta.json();
 }
 
+function mostrarPortadaAula(){
+    const portada=fotos.find(foto=>foto.url);
+    if(portada)$('#hero-media').style.backgroundImage=`url("${portada.url}")`;
+}
+
+async function cargarLoteAula(lote){
+    for(const foto of lote){
+        const boton=$(`.photo-card[data-id="${foto.id}"] [data-vista-pendiente]`);
+        if(boton){boton.disabled=true;boton.textContent='Cargando foto…';}
+    }
+    let vistas=[];
+    try{
+        const resultado=await solicitarAula('miniaturasAulaTurquesa',{ids:lote.map(foto=>foto.id)});
+        if(resultado.success)vistas=resultado.fotos;
+    }catch(_){/* Las miniaturas de este lote se pueden reintentar. */}
+    for(const foto of lote){
+        const url=vistas.find(vista=>vista.id===foto.id)?.url;
+        const tarjeta=$(`.photo-card[data-id="${foto.id}"]`);
+        const boton=tarjeta?.querySelector('[data-vista-pendiente]');
+        if(!url){
+            if(boton){boton.disabled=false;boton.textContent='Reintentar foto';}
+            continue;
+        }
+        foto.url=url;
+        if(tarjeta){
+            const img=tarjeta.querySelector('img');
+            img.src=url;
+            img.style.display='';
+            tarjeta.querySelector('.favorite').disabled=false;
+            boton?.remove();
+        }
+    }
+    mostrarPortadaAula();
+}
+
+async function cargarPendientesAula(){
+    const pendientes=fotos.filter(foto=>!foto.url);
+    const lotes=[];
+    for(let i=0;i<pendientes.length;i+=4)lotes.push(pendientes.slice(i,i+4));
+    async function cargar(){
+        let lote;
+        while((lote=lotes.shift()))await cargarLoteAula(lote);
+    }
+    await Promise.all([cargar(),cargar()]);
+}
+
 function mostrarEstadoAula(){
     const descarga=$('#enlace-descarga');
     $('#btn-enviar').textContent=seleccionYaEnviada?'Selección confirmada':`Confirmar ${limiteMaximo} fotos`;
@@ -276,16 +341,17 @@ async function inicializarAula(){
         return;
     }
     try{
-        const resultado=await solicitarAula('verAulaTurquesa');
+        const resultado=await solicitarAula('verAulaTurquesa',{progresiva:true});
         if(!resultado.success){
             mostrarError(resultado.error);
             return;
         }
         fotos=resultado.fotos;
         aplicarEstadoAula(resultado);
-        $('#hero-media').style.backgroundImage=`url("${fotos[0].url}")`;
+        mostrarPortadaAula();
         renderizarFotos(fotos);
         mostrarEstadoAula();
+        cargarPendientesAula();
     }catch(_){
         mostrarError('No fue posible cargar las fotografías. Recarga esta página para reintentar.');
     }
