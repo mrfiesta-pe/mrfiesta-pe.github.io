@@ -157,7 +157,7 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
           <div class="info">
             <div class="info-row">📅 <strong>8 de diciembre</strong></div>
             <div class="info-row">🕒 <strong>3:00 p. m.</strong></div>
-            <div class="info-row">📍 <strong>Av. El Derby 539</strong><small>A media cuadra de la Panamericana con El Derby</small></div>
+            <div class="info-row">📍 <strong>Av. El Derby 539, Surco</strong><small>A media cuadra de la Panamericana con El Derby</small></div>
           </div>
           <div class="divider"></div>
           <p class="tagline">Prepárate para una tarde llena de magia y diversión</p>
@@ -187,7 +187,7 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
           </div>
         </div>
         <div class="card" style="display:grid;gap:12px;align-content:start">
-          <a class="gold-btn" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cumplea%C3%B1os%20de%20Iker&dates=20261208T200000Z/20261208T230000Z&details=Fiesta%20tem%C3%A1tica%20Harry%20Potter%20de%20Iker&location=Av.%20El%20Derby%20539%2C%20Lima" target="_blank" rel="noopener"><span><span class="icon">🪄</span>Agregar a Google Calendar</span></a>
+          <a class="gold-btn" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Cumplea%C3%B1os%20de%20Iker&dates=20261208T200000Z/20261208T230000Z&details=Fiesta%20tem%C3%A1tica%20Harry%20Potter%20de%20Iker&location=Av.%20El%20Derby%20539%2C%20Santiago%20de%20Surco%2C%20Lima" target="_blank" rel="noopener"><span><span class="icon">🪄</span>Agregar a Google Calendar</span></a>
           <button class="gold-btn" data-tone="green" id="icsBtn"><span><span class="icon">📥</span>Descargar evento .ICS</span></button>
         </div>
       </div>
@@ -203,9 +203,9 @@ url('assets/hall.webp') center/cover no-repeat fixed;overflow:hidden}
         <div class="map-surface">
           <div class="footsteps"></div>
           <div class="map-text">
-            <h3>Av. El Derby 539</h3>
+            <h3>Av. El Derby 539, Surco</h3>
             <p>A media cuadra de la Panamericana con El Derby</p>
-            <a class="gold-btn" data-tone="blue" href="https://maps.google.com/?q=Av%20El%20Derby%20539%20Lima" target="_blank" rel="noopener"><span><span class="icon">🗺️</span>Abrir ubicación</span></a>
+            <a class="gold-btn" data-tone="blue" href="https://maps.google.com/?q=Av%20El%20Derby%20539%20Santiago%20de%20Surco%20Lima" target="_blank" rel="noopener"><span><span class="icon">🗺️</span>Abrir ubicación</span></a>
           </div>
         </div>
         <div class="card" style="display:grid;gap:12px;align-content:center">
@@ -305,7 +305,7 @@ openBtn.addEventListener('click',()=>{
   requestAnimationFrame(flightAnim);
 },{once:true});
 document.getElementById('icsBtn').addEventListener('click',()=>{
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MR FIESTA//Invitacion Iker//ES','BEGIN:VEVENT','UID:iker-8-mrfiesta','DTSTAMP:20261128T000000Z','DTSTART:20261208T200000Z','DTEND:20261208T230000Z','SUMMARY:Cumpleaños de Iker','DESCRIPTION:Fiesta temática Harry Potter de Iker','LOCATION:Av. El Derby 539, Lima','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MR FIESTA//Invitacion Iker//ES','BEGIN:VEVENT','UID:iker-8-mrfiesta','DTSTAMP:20261128T000000Z','DTSTART:20261208T200000Z','DTEND:20261208T230000Z','SUMMARY:Cumpleaños de Iker','DESCRIPTION:Fiesta temática Harry Potter de Iker','LOCATION:Av. El Derby 539\\, Santiago de Surco\\, Lima','END:VEVENT','END:VCALENDAR'].join('\r\n');
   const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='iker-cumpleanos.ics'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1200);
 });
 </script>
