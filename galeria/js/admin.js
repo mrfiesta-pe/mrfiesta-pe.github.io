@@ -4,21 +4,33 @@ import { APPS_SCRIPT_URL } from './core/config.js';
 let listaClientesGlobal = [];
 let seleccionesPorGaleria = {};
 const $ = selector => document.querySelector(selector);
-const accesoAula = new URLSearchParams(location.hash.slice(1)).get('aula-admin');
+let cargaActual = 0;
+const leerAccesoAula = () => new URLSearchParams(location.hash.slice(1)).get('aula-admin');
 
 function escapeHtml(value) { const node = document.createElement('div'); node.textContent = value ?? ''; return node.innerHTML; }
 function toast(texto) { const item = document.createElement('div'); item.className = 'toast'; item.textContent = texto; $('#toast-stack').append(item); setTimeout(() => item.remove(), 3600); }
 
 async function cargarClientes() {
+  const carga = ++cargaActual;
+  const acceso = leerAccesoAula();
+  const estadoAula = $('#estado-aula');
+  if (estadoAula) {
+    estadoAula.hidden = acceso === null;
+    estadoAula.textContent = acceso === null ? '' : 'Cargando galerías de Aula Turquesa…';
+  }
+
   const [{ data, error }, { data: selecciones }, aula] = await Promise.all([
     _supabase.from('galerias').select('*').order('id', { ascending: false }),
     _supabase.from('selecciones').select('galeria_id'),
-    accesoAula ? consultarAula('listarAulaAdmin').catch(error => {
-      toast(error.message);
-      return {galerias: []};
-    }) : {galerias: []}
+    acceso === null ? {galerias: []} : cargarAula(acceso)
   ]);
-  if (error) { $('#lista-galerias').innerHTML = '<div class="empty">No se pudieron cargar las galerías.</div>'; toast(error.message); return; }
+  if (carga !== cargaActual || acceso !== leerAccesoAula()) return;
+  if (estadoAula && acceso !== null) mostrarEstadoAula(estadoAula, aula);
+  if (error && !aula.galerias.length) {
+    $('#lista-galerias').innerHTML = '<div class="empty">No se pudieron cargar las galerías.</div>';
+    toast(error.message);
+    return;
+  }
   seleccionesPorGaleria = (selecciones || []).reduce((resultado, fila) => { resultado[fila.galeria_id] = (resultado[fila.galeria_id] || 0) + 1; return resultado; }, {});
   const familias = aula.galerias.map(galeria => ({
     id: `aula-${galeria.codigo}`, client_name: galeria.nombre, aprobado: galeria.aprobada, aula: galeria
@@ -27,6 +39,28 @@ async function cargarClientes() {
   listaClientesGlobal = [...familias, ...(data || [])];
   actualizarKpis();
   renderizarGalerias();
+}
+
+async function cargarAula(acceso) {
+  const enlaceCompleto = 'Abre el enlace privado completo de Aula Turquesa desde Drive.';
+  if (!/^[a-f0-9]{64}$/.test(acceso)) return {galerias: [], aviso: enlaceCompleto};
+  try {
+    return await consultarAula('listarAulaAdmin', {}, acceso);
+  } catch (_) {
+    return {galerias: [], aviso: 'No se pudieron cargar las galerías de Aula Turquesa. Verifica el enlace privado y vuelve a intentar.'};
+  }
+}
+
+function mostrarEstadoAula(estado, aula) {
+  const {galerias, aviso} = aula;
+  const confirmadas = galerias.filter(familia => familia.confirmada).length;
+  estado.textContent = aviso || `Aula Turquesa · ${galerias.length} galerías · ${confirmadas} con selección confirmada`;
+  const boton = document.createElement('button');
+  boton.className = 'filter';
+  boton.type = 'button';
+  boton.textContent = aviso ? 'Reintentar' : 'Actualizar selecciones';
+  boton.onclick = cargarClientes;
+  estado.append(' ', boton);
 }
 
 function actualizarKpis() {
@@ -65,11 +99,11 @@ function renderizarGalerias() {
   lucide.createIcons();
 }
 
-async function consultarAula(action, valores = {}) {
+async function consultarAula(action, valores = {}, acceso = leerAccesoAula()) {
   const respuesta = await fetch(APPS_SCRIPT_URL, {
     method: 'POST', referrerPolicy: 'no-referrer',
     headers: {'Content-Type': 'text/plain;charset=utf-8'},
-    body: JSON.stringify({action, admin: accesoAula, ...valores})
+    body: JSON.stringify({action, admin: acceso, ...valores})
   });
   if (!respuesta.ok) throw new Error('No se pudo conectar con Aula Turquesa.');
   const datos = await respuesta.json();
@@ -175,5 +209,14 @@ $('#modal-cliente').addEventListener('click', evento => { if (evento.target === 
 $('#form-nuevo-cliente').addEventListener('submit', crearClienteAutomatico);
 $('#buscador').addEventListener('input', renderizarGalerias);
 $('#filtro-estado').addEventListener('change', renderizarGalerias);
+window.addEventListener('hashchange', () => {
+  for (const item of listaClientesGlobal) {
+    if (item.aula) delete seleccionesPorGaleria[item.id];
+  }
+  listaClientesGlobal = listaClientesGlobal.filter(item => !item.aula);
+  actualizarKpis();
+  renderizarGalerias();
+  cargarClientes();
+});
 lucide.createIcons();
 cargarClientes();
