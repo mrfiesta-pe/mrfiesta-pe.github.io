@@ -130,7 +130,7 @@ function renderizarFotos(lista){
             espera.disabled=true;
             espera.textContent='Cargando foto…';
             espera.style.cssText='width:100%;min-height:190px;border:0';
-            espera.addEventListener('click',()=>cargarLoteAula([foto]));
+            espera.addEventListener('click',()=>cargarLoteAula([foto],true));
             card.append(espera);
         }
         grid.append(card);
@@ -259,14 +259,16 @@ function mostrarPortadaAula(){
     if(portada)$('#hero-media').style.backgroundImage=`url("${portada.url}")`;
 }
 
-async function cargarLoteAula(lote){
+async function cargarLoteAula(lote,reintento=false){
     for(const foto of lote){
         const boton=$(`.photo-card[data-id="${foto.id}"] [data-vista-pendiente]`);
         if(boton){boton.disabled=true;boton.textContent='Cargando foto…';}
     }
     let vistas=[];
     try{
-        const resultado=await solicitarAula('miniaturasAulaTurquesa',{ids:lote.map(foto=>foto.id)});
+        const resultado=reintento
+            ?await solicitarAula('verAulaTurquesa')
+            :await solicitarAula('miniaturasAulaTurquesa',{ids:lote.map(foto=>foto.id)});
         if(resultado.success)vistas=resultado.fotos;
     }catch(_){/* Las miniaturas de este lote se pueden reintentar. */}
     for(const foto of lote){
@@ -298,6 +300,8 @@ async function cargarPendientesAula(){
         while((lote=lotes.shift()))await cargarLoteAula(lote);
     }
     await Promise.all([cargar(),cargar()]);
+    const faltantes=pendientes.filter(foto=>!foto.url);
+    if(faltantes.length)await cargarLoteAula(faltantes,true);
 }
 
 function mostrarEstadoAula(){
