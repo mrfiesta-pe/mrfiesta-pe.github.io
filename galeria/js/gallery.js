@@ -111,32 +111,31 @@ function renderizarFotos(lista){
         const selected=fotosSeleccionadas.includes(foto.id), card=document.createElement('article');
         card.className=`photo-card ${selected?'is-selected':''}`;
         card.dataset.id=foto.id;
-        const sinVista=aulaTurquesa&&!foto.url;
-        const origen=sinVista?'style="display:none"':`data-src="${foto.url}"`;
-        card.innerHTML=`<img ${origen} alt="Fotografía ${index+1}" loading="lazy"><div class="photo-overlay"></div>${conMarcaAgua?'<div class="watermark">MR. FIESTA</div>':''}<button class="favorite" aria-label="${selected?'Quitar de':'Añadir a'} favoritos"><i data-lucide="heart" size="18"></i></button>`;
+        const origen=aulaTurquesa?'loading="eager" hidden':`loading="lazy" data-src="${foto.url}"`;
+        card.innerHTML=`<img ${origen} alt="Fotografía ${index+1}"><div class="photo-overlay"></div>${conMarcaAgua?'<div class="watermark">MR. FIESTA</div>':''}<button class="favorite" aria-label="${selected?'Quitar de':'Añadir a'} favoritos"><i data-lucide="heart" size="18"></i></button>`;
         card.querySelector('img').addEventListener('click',()=>abrirLightbox(index));
         const favorito=card.querySelector('.favorite');
-        favorito.disabled=sinVista;
         favorito.addEventListener('click',event=>{
             event.stopPropagation();
             alternarSeleccion(foto.id,card);
         });
-        if(sinVista){
+        if(aulaTurquesa){
             card.classList.add('is-visible');
+            favorito.disabled=true;
             const espera=document.createElement('button');
             espera.type='button';
-            espera.className='empty';
+            espera.className='estado-foto';
             espera.dataset.vistaPendiente='';
             espera.disabled=true;
             espera.textContent='Cargando foto…';
-            espera.style.cssText='width:100%;min-height:190px;border:0';
             espera.addEventListener('click',()=>cargarLoteAula([foto],true));
             card.append(espera);
         }
         grid.append(card);
+        if(aulaTurquesa&&foto.url)mostrarFotoAula(foto,card);
     });
     lucide.createIcons();
-    observadorImagenes();
+    if(!aulaTurquesa)observadorImagenes();
 }
 
 function alternarSeleccion(idFoto,card){
@@ -167,14 +166,18 @@ function alternarSeleccion(idFoto,card){
 }
 
 function abrirLightbox(index){
-    indiceLightbox=index;
     const foto=fotos[index];
+    const origen=aulaTurquesa?foto.vistaVisible:foto.url;
+    if(!origen)return;
+    indiceLightbox=index;
     const img=$('#img-lightbox');
-    img.src=foto.url;
+    img.src=origen;
     img.style.transform='scale(1)';
     $('#modal-lightbox').classList.add('open');
     document.body.style.overflow='hidden';
-    if(fotos[index+1]?.url)new Image().src=fotos[index+1].url;
+    const siguiente=fotos[index+1];
+    const proxima=aulaTurquesa?siguiente?.vistaVisible:siguiente?.url;
+    if(proxima)new Image().src=proxima;
     actualizarFavoritoLightbox();
 }
 
@@ -187,7 +190,7 @@ function moverLightbox(delta){
     if(!fotos.length)return;
     for(let paso=1;paso<fotos.length;paso++){
         const indice=(indiceLightbox+paso*delta+fotos.length)%fotos.length;
-        if(fotos[indice].url){abrirLightbox(indice);return;}
+        if(aulaTurquesa?fotos[indice].vistaVisible:fotos[indice].url){abrirLightbox(indice);return;}
     }
 }
 
@@ -255,8 +258,48 @@ async function solicitarAula(action, datos={}){
 }
 
 function mostrarPortadaAula(){
-    const portada=fotos.find(foto=>foto.url);
-    if(portada)$('#hero-media').style.backgroundImage=`url("${portada.url}")`;
+    const portada=fotos.find(foto=>foto.vistaVisible);
+    if(portada)$('#hero-media').style.backgroundImage=`url("${portada.vistaVisible}")`;
+}
+
+function origenFotoAula(foto){
+    if(foto.vistaDatos===foto.url)return foto.vistaObjeto;
+    if(foto.vistaObjeto?.startsWith('blob:'))URL.revokeObjectURL(foto.vistaObjeto);
+    foto.vistaDatos=foto.url;
+    foto.vistaObjeto=foto.url;
+    const partes=/^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(foto.url);
+    if(!partes)return foto.vistaObjeto;
+    try{
+        const bytes=Uint8Array.from(atob(partes[2]),caracter=>caracter.charCodeAt(0));
+        foto.vistaObjeto=URL.createObjectURL(new Blob([bytes],{type:partes[1]}));
+    }catch(_){/* Si el navegador no admite Blob, usa la misma miniatura directamente. */}
+    return foto.vistaObjeto;
+}
+
+function mostrarFotoAula(foto,tarjeta){
+    const imagen=tarjeta.querySelector('img');
+    const boton=tarjeta.querySelector('[data-vista-pendiente]');
+    const favorito=tarjeta.querySelector('.favorite');
+    let origen=origenFotoAula(foto);
+    imagen.onload=()=>{
+        foto.vistaVisible=origen;
+        imagen.hidden=false;
+        favorito.disabled=false;
+        boton?.remove();
+        mostrarPortadaAula();
+    };
+    imagen.onerror=()=>{
+        if(origen!==foto.url){
+            origen=foto.url;
+            imagen.src=origen;
+            return;
+        }
+        foto.vistaVisible='';
+        imagen.hidden=true;
+        favorito.disabled=true;
+        if(boton){boton.disabled=false;boton.textContent='Reintentar foto';}
+    };
+    imagen.src=origen;
 }
 
 async function cargarLoteAula(lote,reintento=false){
@@ -280,15 +323,8 @@ async function cargarLoteAula(lote,reintento=false){
             continue;
         }
         foto.url=url;
-        if(tarjeta){
-            const img=tarjeta.querySelector('img');
-            img.src=url;
-            img.style.display='';
-            tarjeta.querySelector('.favorite').disabled=false;
-            boton?.remove();
-        }
+        if(tarjeta)mostrarFotoAula(foto,tarjeta);
     }
-    mostrarPortadaAula();
 }
 
 async function cargarPendientesAula(){
@@ -333,6 +369,7 @@ function aplicarEstadoAula(resultado){
 
 async function inicializarAula(){
     limiteMaximo=4;
+    $('#grid-fotos').classList.add('masonry-aula');
     mostrarEstadoAula();
     $('#titulo-evento').textContent='Aula Turquesa';
     document.title='Aula Turquesa · Mr. Fiesta';
@@ -352,7 +389,6 @@ async function inicializarAula(){
         }
         fotos=resultado.fotos;
         aplicarEstadoAula(resultado);
-        mostrarPortadaAula();
         renderizarFotos(fotos);
         mostrarEstadoAula();
         cargarPendientesAula();
