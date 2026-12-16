@@ -1,0 +1,45 @@
+<!doctype html><html lang="es-PE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c031c"><meta name="robots" content="noindex,nofollow"><title>Daniela • Mis 13 | Disco Neón</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090217;color:white;text-align:center;font:17px Arial,sans-serif}main{max-width:540px;margin:auto;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#64099c77,transparent 44%),#0d0320}
+header{position:relative;isolation:isolate;min-height:100svh;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:30px 0;background:linear-gradient(150deg,transparent 32%,#ff37bf50 32.2%,transparent 33%),linear-gradient(215deg,transparent 33%,#54edff60 33.3%,transparent 34%),radial-gradient(ellipse at 50% 39%,#db00ff66,transparent 49%)}
+canvas{width:min(94%,50svh);display:block;margin:-1em auto -2em}small,b,footer{font:bold 12px Arial;letter-spacing:.24em;text-transform:uppercase;color:#80fbff}h1{font:italic 1000 min(20vw,106px)/1 Arial;letter-spacing:-.085em;margin:0;padding-right:.09em;transform:rotate(-8deg);color:#fff7fd;text-shadow:0 3px #ff45c5,0 6px #990869,0 0 16px #ff008e,0 0 38px #ff00b7}
+h2{font:900 italic 32px Arial;letter-spacing:-1px;margin:24px 0 14px}strong{display:block;font:bold 19px Arial;letter-spacing:.22em;margin:24px auto;color:#fff;text-shadow:0 0 12px #e161ff}
+button,a{display:block;cursor:pointer;border:none;border-radius:40px;background:#89fff8;color:#160526;box-shadow:0 0 24px #39fff742;font:bold 16px Arial;text-decoration:none;padding:17px 25px;width:85%;max-width:330px;margin:14px auto}button:active,a:active{transform:scale(.97)}
+section{padding:42px 16px;background:radial-gradient(ellipse at 90% 60%,#57075a80,transparent 57%)}p{line-height:1.55;margin:10px auto 23px}article{border:1px solid #ff83eb66;border-radius:26px;padding:28px 4px;margin:34px auto;background:#221034aa}article a{background:transparent;color:white;border:1px solid #ff61cf;box-shadow:0 0 18px #ec34ad40}#timer{display:flex;justify-content:space-evenly;margin:18px auto;font:bold 34px Arial;color:#ff8bdd}#timer span{display:block;color:white;font:11px Arial;letter-spacing:1px;margin-top:5px}footer{padding:30px;color:#bc9ed0;font-size:10px}#sound{position:fixed;right:12px;top:10px;width:auto;font-size:13px;padding:12px;background:#210737;color:white;border:1px solid #86ffff;z-index:4}i{position:absolute;pointer-events:none;color:white;text-shadow:0 0 9px cyan;animation:flash 2s infinite alternate;z-index:-1}@keyframes flash{from{opacity:.15;transform:scale(.55)}to{opacity:1}}[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){i{animation:none}}
+</style><body><main>
+<header><small>✦ &nbsp; Disco Neón &nbsp; ✦</small>
+<canvas width="800" height="800" aria-label="Bola de discoteca"></canvas>
+<h1>Daniela</h1><strong>MIS 13 AÑOS</strong>
+<small>19 DIC 2026 &nbsp; • &nbsp; 7:30 P. M.</small><br>
+<button id="enter">Abrir invitación &nbsp; ▶</button></header>
+<section hidden id="details"><small>✦ &nbsp; Estás invitado &nbsp; ✦</small>
+<h2>¡Baila conmigo!</h2><p>Cumplo 13 y quiero celebrarlo contigo.<br>¡Nos vemos en la pista!</p>
+<article><b>Sábado 19 de diciembre</b><h2>7:30 p. m.</h2><div id="timer"></div></article>
+<b>¿Dónde nos vemos?</b><h2>Pje. San Cristóbal 130</h2><p>2.ª etapa de Collique, Comas<br>Referencia: cruce con la calle San José</p>
+<article style="border:0;background:none;margin:0;padding:0"><a href="https://maps.app.goo.gl/ejRxBxQUonCXmDY56" target="_blank" rel="noopener">Ver en Google Maps ↗</a></article>
+<h2>¿Vienes a mi fiesta?</h2>
+<a href="https://wa.me/51993303573?text=Hola%2C%20confirmo%20mi%20asistencia%20a%20los%2013%20de%20Daniela.%20Mi%20nombre%20es%20" target="_blank" rel="noopener">Confirmar por WhatsApp</a>
+<footer>✦ &nbsp; MR FIESTA &nbsp; ✦</footer></section></main>
+<audio id="music" preload="metadata" loop></audio><button id="sound" hidden>♫ Reproducir</button>
+<script>
+const $=s=>document.getElementById(s),audio=$('music'),btn=$('sound'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+for(let j=0;j<68;j++){let s=document.createElement('i');s.textContent=j%5?'•':'✦';s.style.cssText='left:'+Math.random()*98+'%;top:'+Math.random()*97+'%;font-size:'+(5+Math.random()*18)+'px;animation-delay:-'+Math.random()*4+'s';document.querySelector('header').append(s)}
+const c=document.querySelector('canvas').getContext('2d'),pi=Math.PI;
+c.translate(400,400);
+function draw(t){
+c.clearRect(-400,-400,800,800);c.fillStyle='#130928';c.beginPath();c.arc(0,0,302,0,2*pi);c.fill();
+function tile(a,b){let x=300*Math.cos(a)*Math.sin(b),y=300*Math.sin(a);c.lineTo(.96*x-.28*y,.28*x+.96*y)}
+for(let j=-14;j<14;j++)for(let k=-71;k<29;k++){
+let a=j*pi/28,b=(k+t/550)*pi/28;if(b>pi/2||b< -pi/2-.113)continue;
+let l=39+25*Math.sin(b*5+a*2)+14*Math.cos(a*7)+24*Math.sin(j*74+((k%56+56)%56)*43);
+c.fillStyle='hsl('+(248+64*Math.sin(b*3-a*2))+',98%,'+Math.max(14,Math.min(99,l))+'%)';
+c.beginPath();tile(a,b);tile(a+.105,b);tile(a+.105,b+.105);tile(a,b+.105);c.closePath();c.fill()}
+for(let [x,y] of [[-178,-193],[229,80],[-89,147],[120,-100]]){
+c.save();c.translate(x,y);let r=68+24*Math.sin(t/400+x);let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'white');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.fillStyle='white';c.beginPath();for(let n=0;n<4;n++){c.lineTo(0,r);c.lineTo(7,7);c.rotate(pi/2)}c.fill();c.restore()}}
+draw(0);let t=0;if(!reduce)setInterval(()=>{if(!document.hidden)draw(t=(t+55)%30800)},65);
+function tick(){let d=Math.floor((Date.parse('2026-12-19T19:30:00-05:00')-Date.now())/1000);$('timer').innerHTML=d<=0?'¡Llegó el día!':[86400,3600,60,1].map((u,i)=>'<div>'+String(Math.floor(d/u)%[10000,24,60,60][i]).padStart(2,'0')+'<span>'+['DÍAS','HORAS','MIN','SEG'][i]+'</span></div>').join('')}
+tick();setInterval(tick,1000);
+function play(){audio.play().catch(()=>btn.textContent='♫ Reintentar')}
+audio.onplaying=()=>btn.textContent='Ⅱ Pausar';audio.onpause=()=>btn.textContent='♫ Reproducir';btn.onclick=()=>audio.paused?play():audio.pause();
+$('enter').onclick=()=>{if(audio.src&&btn.hidden){btn.hidden=false;play()}$('details').hidden=false;$('enter').textContent='Ver detalles ↓';$('details').scrollIntoView({behavior:reduce?'instant':'smooth'})}
+</script></body></html>
