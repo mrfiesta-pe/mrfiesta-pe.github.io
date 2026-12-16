@@ -1,45 +1,50 @@
 <!doctype html><html lang="es-PE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0c031c"><meta name="robots" content="noindex,nofollow"><title>Daniela • Mis 13 | Disco Neón</title>
+<link rel="preload" href="disco.webp" as="image">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800;900&family=Yellowtail&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#090217;color:white;text-align:center;font:17px Arial,sans-serif}main{max-width:540px;margin:auto;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#64099c77,transparent 44%),#0d0320}
-header{position:relative;isolation:isolate;min-height:100svh;display:flex;align-items:center;flex-direction:column;justify-content:center;padding:30px 0;background:linear-gradient(150deg,transparent 32%,#ff37bf50 32.2%,transparent 33%),linear-gradient(215deg,transparent 33%,#54edff60 33.3%,transparent 34%),radial-gradient(ellipse at 50% 39%,#db00ff66,transparent 49%)}
-canvas{width:min(94%,50svh);display:block;margin:-1em auto -2em}small,b,footer{font:bold 12px Arial;letter-spacing:.24em;text-transform:uppercase;color:#80fbff}h1{font:italic 1000 min(20vw,106px)/1 Arial;letter-spacing:-.085em;margin:0;padding-right:.09em;transform:rotate(-8deg);color:#fff7fd;text-shadow:0 3px #ff45c5,0 6px #990869,0 0 16px #ff008e,0 0 38px #ff00b7}
-h2{font:900 italic 32px Arial;letter-spacing:-1px;margin:24px 0 14px}strong{display:block;font:bold 19px Arial;letter-spacing:.22em;margin:24px auto;color:#fff;text-shadow:0 0 12px #e161ff}
-button,a{display:block;cursor:pointer;border:none;border-radius:40px;background:#89fff8;color:#160526;box-shadow:0 0 24px #39fff742;font:bold 16px Arial;text-decoration:none;padding:17px 25px;width:85%;max-width:330px;margin:14px auto}button:active,a:active{transform:scale(.97)}
-section{padding:42px 16px;background:radial-gradient(ellipse at 90% 60%,#57075a80,transparent 57%)}p{line-height:1.55;margin:10px auto 23px}article{border:1px solid #ff83eb66;border-radius:26px;padding:28px 4px;margin:34px auto;background:#221034aa}article a{background:transparent;color:white;border:1px solid #ff61cf;box-shadow:0 0 18px #ec34ad40}#timer{display:flex;justify-content:space-evenly;margin:18px auto;font:bold 34px Arial;color:#ff8bdd}#timer span{display:block;color:white;font:11px Arial;letter-spacing:1px;margin-top:5px}footer{padding:30px;color:#bc9ed0;font-size:10px}#sound{position:fixed;right:12px;top:10px;width:auto;font-size:13px;padding:12px;background:#210737;color:white;border:1px solid #86ffff;z-index:4}i{position:absolute;pointer-events:none;color:white;text-shadow:0 0 9px cyan;animation:flash 2s infinite alternate;z-index:-1}@keyframes flash{from{opacity:.15;transform:scale(.55)}to{opacity:1}}[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){i{animation:none}}
-</style><body><main>
-<header><small>✦ &nbsp; Disco Neón &nbsp; ✦</small>
-<canvas width="800" height="800" aria-label="Bola de discoteca"></canvas>
-<h1>Daniela</h1><strong>MIS 13 AÑOS</strong>
-<small>19 DIC 2026 &nbsp; • &nbsp; 7:30 P. M.</small><br>
-<button id="enter">Abrir invitación &nbsp; ▶</button></header>
-<section hidden id="details"><small>✦ &nbsp; Estás invitado &nbsp; ✦</small>
-<h2>¡Baila conmigo!</h2><p>Cumplo 13 y quiero celebrarlo contigo.<br>¡Nos vemos en la pista!</p>
-<article><b>Sábado 19 de diciembre</b><h2>7:30 p. m.</h2><div id="timer"></div></article>
-<b>¿Dónde nos vemos?</b><h2>Pje. San Cristóbal 130</h2><p>2.ª etapa de Collique, Comas<br>Referencia: cruce con la calle San José</p>
-<article style="border:0;background:none;margin:0;padding:0"><a href="https://maps.app.goo.gl/ejRxBxQUonCXmDY56" target="_blank" rel="noopener">Ver en Google Maps ↗</a></article>
-<h2>¿Vienes a mi fiesta?</h2>
-<a href="https://wa.me/51993303573?text=Hola%2C%20confirmo%20mi%20asistencia%20a%20los%2013%20de%20Daniela.%20Mi%20nombre%20es%20" target="_blank" rel="noopener">Confirmar por WhatsApp</a>
-<footer>✦ &nbsp; MR FIESTA &nbsp; ✦</footer></section></main>
-<audio id="music" preload="metadata" loop></audio><button id="sound" hidden>♫ Reproducir</button>
+*{box-sizing:border-box}body{margin:0;background:#060317;color:white;text-align:center;font:18px/1.5 Outfit,Arial,sans-serif}body:not(.open){overflow:hidden}button,a{cursor:pointer;color:inherit;font:inherit;text-decoration:none}button{border:none;background:none}main,header{max-width:580px;margin:auto;position:relative;overflow:hidden}header{position:fixed;grid-template-columns:100%;inset:0;z-index:8;background:#08031a;display:grid;place-items:center;transition:opacity .7s,transform 1s,visibility 1s}.open header{opacity:0;transform:scale(1.35);visibility:hidden;pointer-events:none}
+.poster{position:relative;width:min(100%,56.25svh);aspect-ratio:9/16;max-height:100svh;background:url(disco.webp) center/cover;container-type:inline-size;box-shadow:0 0 90px #511599}
+.spark{position:absolute;width:15%;aspect-ratio:1;background:white;clip-path:polygon(50% 0,54% 45%,100% 50%,54% 55%,50% 100%,46% 55%,0 50%,46% 45%);animation:blink 2.4s infinite alternate}
+@keyframes blink{0%,30%{transform:scale(.08) rotate(-20deg);opacity:.2}90%,100%{transform:scale(1.3) rotate(20deg);opacity:1}}
+.intro{position:absolute;inset:52% 0 0}.tag,small,footer{font:bold 12px/1.5 Outfit,Arial,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#8affff}.intro .tag{font-size:3.1cqw}
+.name{font:normal 21cqw/1.13 Yellowtail,'Brush Script MT',cursive;transform:rotate(-7deg);color:#fff4ff;text-shadow:0 0 3px white,0 0 9px #ff40ad,0 0 25px #ff0099,0 4px #dc007d;margin:0 auto 4cqw}
+.intro b{display:block;letter-spacing:.35em;font-size:4cqw}
+.cta{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:350px;margin:24px auto 0;border-radius:50px;background:linear-gradient(115deg,#aaffff,#52f6ff);color:#0e0424;font-weight:800;font-size:16px;padding:17px;box-shadow:0 0 28px #00edff40,inset 0 2px 1px white;transition:transform .25s}.cta:active{transform:scale(.95)}.intro button{width:74%;font-size:4.1cqw;margin-top:6cqw;padding:4cqw;animation:pulse 2s infinite alternate}@keyframes pulse{to{box-shadow:0 0 35px #00edff99}}
+main{container-type:inline-size;background:radial-gradient(ellipse at 90% 40%,#390a49,transparent 40%),radial-gradient(ellipse at 0 68%,#05244a,transparent 35%),#09051d}
+.hero{position:relative;isolation:isolate;min-height:100svh;display:grid;align-content:center;padding:64px 0 92px;background:radial-gradient(ellipse at center,#8607ae85,transparent 65%),linear-gradient(#0d0326,#150331 70%,#08051c);overflow:hidden}
+.grid{position:absolute;inset:70% -50% -30%;transform:perspective(180px) rotateX(60deg);transform-origin:top;background:linear-gradient(#eb4aff88 1px,transparent 2px),linear-gradient(90deg,#5eefff99 1px,transparent 2px);background-size:45px 30px;mask-image:linear-gradient(transparent,#000 32%,transparent 72%);z-index:-2}
+.beam{position:absolute;bottom:22%;left:0;width:35%;height:105%;background:linear-gradient(transparent,#2bfaff77);clip-path:polygon(0 100%,0 0,100% 0);transform-origin:0 100%;animation:sweep 5s ease-in-out infinite alternate;z-index:-3}.beam.right{left:100%;background:linear-gradient(transparent,#ff19bd88);animation-direction:alternate-reverse;animation-name:reverse}
+@keyframes sweep{from{transform:rotate(3deg)}to{transform:rotate(44deg)}}@keyframes reverse{from{transform:rotate(-62deg)}to{transform:rotate(-20deg)}}
+.hero .name{position:relative;z-index:2;margin:4cqw auto -6cqw;font-size:min(22cqw,12svh)}
+.chrome{font:900 min(67cqw,36svh)/.94 Outfit,Arial,sans-serif;letter-spacing:-.09em;padding-right:.09em;background:linear-gradient(#fff 6%,#8c89fb 19%,#fff 31%,#98f9ff 44%,#462394 49%,#1a0647 52%,#ff70de 69%,#fff 78%,#655aef 92%);color:transparent;background-clip:text;-webkit-text-stroke:1.5px #fff;filter:drop-shadow(0 6px #5f1486) drop-shadow(0 0 20px #ff24d566)}
+.hero p{margin:22px auto 0;padding:12px 20px;background:#09041cbc;border-radius:18px;font-size:clamp(16px,4.5cqw,22px)}.down{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:32px;color:cyan}
+.block{padding:50px 6%}.card{position:relative;padding:32px 16px;border:1px solid #ffd2ff66;border-radius:28px;background:linear-gradient(145deg,#fff1,#0f0925cc);box-shadow:0 0 45px #ff00ff14;overflow:hidden}
+h2{font-size:clamp(30px,8cqw,44px);line-height:1.08;letter-spacing:-.045em;margin:12px 0 22px}.date{display:flex;justify-content:center;align-items:center;gap:16px;text-align:left;line-height:1.2;margin:22px auto;font-size:5cqw}.date strong{font:900 23cqw/.95 Outfit,Arial;color:#fc9ae8;letter-spacing:-.07em}.date b{font-size:7cqw}.tear{margin:26px -16px;border-top:2px dashed #ffffff40;position:relative}.tear:before,.tear:after{content:'';position:absolute;top:-13px;left:-12px;width:24px;height:24px;border-radius:50%;background:#0c0622}.tear:after{left:auto;right:-12px}
+#timer{display:flex;justify-content:space-evenly;font-size:8cqw;font-weight:800;color:#90ffff;line-height:1.2}#timer span{display:block;color:white;font-size:11px;letter-spacing:.1em}
+.pin{width:74px;filter:drop-shadow(0 0 12px #ff28cd);margin-bottom:18px}.pink{background:linear-gradient(115deg,#ffb7ef,#ff64bf);box-shadow:0 0 32px #fe2d9966}
+#party{background:linear-gradient(#09051d00,#09051d 65%),url(disco.webp) center top/100% auto no-repeat;padding-top:87cqw}
+#party h2{font:normal 14cqw/1 Yellowtail,cursive;text-shadow:0 0 18px #ff299f;transform:rotate(-5deg)}
+footer{padding:40px 0;color:#b9accc;font-size:10px}footer img{display:block;width:90px;margin:13px auto}
+#sound{position:fixed;right:16px;top:16px;z-index:4;padding:10px 16px;border-radius:30px;background:#100423db;border:1px solid cyan;font-size:14px}
+#burst{margin-top:20px;color:#ffade4;font-weight:600;padding:14px}.bit{position:fixed;pointer-events:none;z-index:9;left:50%;top:65%;width:7px;height:14px}.wave{display:flex;justify-content:center;align-items:center;gap:4px;height:48px}.wave i{width:4px;background:linear-gradient(cyan,#ff38b8);animation:eq .65s infinite alternate;border-radius:10px}@keyframes eq{to{transform:scaleY(.2)}}.js .block{opacity:0;transform:translateY(40px);transition:.85s}.js .show{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><body><header><div class="poster"><div class="intro"><div class="tag">✦ &nbsp; Disco Neón &nbsp; ✦</div><div class="name">Daniela</div><b>MIS 13 AÑOS</b><button class="cta" id="enter">▶ &nbsp; Encender la fiesta</button></div></div></header>
+<main inert><section class="hero"><small>✦ &nbsp; Disco Neón &nbsp; ✦</small><h1 class="name">Daniela</h1><div class="chrome">13</div><small>A Ñ O S</small><p>¡Mi primera fiesta de adolescente!<br>Ven a bailar conmigo hasta que<br>nos duelan los pies.</p><a class="down" href="#fecha" aria-label="Ver fecha">⌄</a><div class="beam"></div><div class="beam right"></div><div class="grid"></div></section>
+<section class="block" id="fecha"><div class="card"><small>✦ &nbsp; Pase de invitado &nbsp; ✦</small><div class="date"><strong>19</strong><div>Sábado<br><b>Diciembre</b><br>2026</div></div><h2>7:30 p. m.</h2><div class="tear"></div><small>La fiesta empieza en</small><div id="timer"></div></div></section>
+<section class="block"><svg class="pin" viewBox="0 0 80 98" fill="none" stroke-width="4"><ellipse cx="40" cy="85" rx="32" ry="8" stroke="#56faff"/><path d="M40 79Q9 49 9 34A31 31 0 1 1 71 34Q71 49 40 79Z" stroke="#ff82e2"/><circle cx="40" cy="34" r="12" stroke="white"/></svg><br><small>Nos vemos en la pista</small><h2>Pje. San Cristóbal 130</h2><p>2.ª etapa de Collique, Comas<br>Referencia: cruce con la calle San José</p><a class="cta pink" href="https://maps.app.goo.gl/ejRxBxQUonCXmDY56" target="_blank" rel="noopener">Ver en Google Maps ↗</a></section><section class="block" id="party"><div class="wave"></div><h2>¡Te espero!</h2><p>¿Bailamos juntos en mis 13?<br>Confírmame por WhatsApp.</p><a class="cta" href="https://wa.me/51993303573?text=Hola%2C%20confirmo%20mi%20asistencia%20a%20los%2013%20de%20Daniela.%20Mi%20nombre%20es%20" target="_blank" rel="noopener">Confirmar por WhatsApp</a><button id="burst">✦ &nbsp; Lanzar confeti neón</button></section><footer>Experiencia digital por<img src="../logo-mrfiesta-2026.webp" alt="MR FIESTA"></footer></main><audio id="music" preload="metadata" loop></audio><button id="sound" hidden>♫ Reproducir</button>
 <script>
 const $=s=>document.getElementById(s),audio=$('music'),btn=$('sound'),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-for(let j=0;j<68;j++){let s=document.createElement('i');s.textContent=j%5?'•':'✦';s.style.cssText='left:'+Math.random()*98+'%;top:'+Math.random()*97+'%;font-size:'+(5+Math.random()*18)+'px;animation-delay:-'+Math.random()*4+'s';document.querySelector('header').append(s)}
-const c=document.querySelector('canvas').getContext('2d'),pi=Math.PI;
-c.translate(400,400);
-function draw(t){
-c.clearRect(-400,-400,800,800);c.fillStyle='#130928';c.beginPath();c.arc(0,0,302,0,2*pi);c.fill();
-function tile(a,b){let x=300*Math.cos(a)*Math.sin(b),y=300*Math.sin(a);c.lineTo(.96*x-.28*y,.28*x+.96*y)}
-for(let j=-14;j<14;j++)for(let k=-71;k<29;k++){
-let a=j*pi/28,b=(k+t/550)*pi/28;if(b>pi/2||b< -pi/2-.113)continue;
-let l=39+25*Math.sin(b*5+a*2)+14*Math.cos(a*7)+24*Math.sin(j*74+((k%56+56)%56)*43);
-c.fillStyle='hsl('+(248+64*Math.sin(b*3-a*2))+',98%,'+Math.max(14,Math.min(99,l))+'%)';
-c.beginPath();tile(a,b);tile(a+.105,b);tile(a+.105,b+.105);tile(a,b+.105);c.closePath();c.fill()}
-for(let [x,y] of [[-178,-193],[229,80],[-89,147],[120,-100]]){
-c.save();c.translate(x,y);let r=68+24*Math.sin(t/400+x);let g=c.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'white');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(-r,-r,2*r,2*r);c.fillStyle='white';c.beginPath();for(let n=0;n<4;n++){c.lineTo(0,r);c.lineTo(7,7);c.rotate(pi/2)}c.fill();c.restore()}}
-draw(0);let t=0;if(!reduce)setInterval(()=>{if(!document.hidden)draw(t=(t+55)%30800)},65);
 function tick(){let d=Math.floor((Date.parse('2026-12-19T19:30:00-05:00')-Date.now())/1000);$('timer').innerHTML=d<=0?'¡Llegó el día!':[86400,3600,60,1].map((u,i)=>'<div>'+String(Math.floor(d/u)%[10000,24,60,60][i]).padStart(2,'0')+'<span>'+['DÍAS','HORAS','MIN','SEG'][i]+'</span></div>').join('')}
 tick();setInterval(tick,1000);
 function play(){audio.play().catch(()=>btn.textContent='♫ Reintentar')}
 audio.onplaying=()=>btn.textContent='Ⅱ Pausar';audio.onpause=()=>btn.textContent='♫ Reproducir';btn.onclick=()=>audio.paused?play():audio.pause();
-$('enter').onclick=()=>{if(audio.src&&btn.hidden){btn.hidden=false;play()}$('details').hidden=false;$('enter').textContent='Ver detalles ↓';$('details').scrollIntoView({behavior:reduce?'instant':'smooth'})}
+
+const main=document.querySelector('main');
+for(let [x,y] of [[29,15],[77,28],[49,50],[20,35],[60,18],[82,38],[39,27],[13,21]]){
+let s=document.createElement('i');s.className='spark';s.style.cssText='left:'+(x-7.5)+'%;top:'+(y-4.2)+'%;animation-delay:-'+Math.random()*5+'s';document.querySelector('.poster').append(s)}
+for(let i=0;i<31;i++){let bar=document.createElement('i');bar.style.cssText='height:'+(10+Math.random()*38)+'px;animation-delay:-'+Math.random()+'s';document.querySelector('.wave').append(bar)}
+function confetti(){if(reduce)return;for(let j=0;j<85;j++){let b=document.createElement('i');b.className='bit';b.style.background=['cyan','#ff5ada','#fff','#b191ff'][j%4];document.body.append(b);let x=Math.random()*130-65;b.animate([{transform:'scale(0)'},{transform:'translate('+x*.7+'vw,-'+(30+Math.random()*44)+'vh) rotate(360deg)',offset:.34},{transform:'translate('+x+'vw,50vh) rotate(960deg)',opacity:0}],{duration:1650+Math.random()*1200,easing:'ease-out'}).onfinish=()=>b.remove()}}
+$('burst').onclick=confetti;
+$('enter').onclick=()=>{if(audio.src){btn.hidden=false;play()}main.inert=false;document.body.classList.add('open');window.scrollTo(0,0);setTimeout(confetti,450)};
+if('IntersectionObserver'in window){let io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}));document.querySelectorAll('.block').forEach(el=>io.observe(el));document.body.classList.add('js')}
 </script></body></html>
