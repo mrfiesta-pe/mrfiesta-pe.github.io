@@ -79,7 +79,7 @@ h1 svg{width:100%;height:clamp(62px,13.7svh,146px);display:block}
 <article class="ticket"><div class="strip label"><span>Pase de abordar</span><span>SV 012 ✈︎</span></div><h2>¡Cumplo 12 años!</h2><p>Ya reservé tu asiento. Ven a bailar, jugar y soplar las velas conmigo. ¡Te espero!</p>
 <div class="info"><div><small>Sábado</small><strong>26 DIC 2026</strong></div><div><small>Hora de Lima</small><strong>6:00 p. m.</strong></div></div>
 <div class="place"><small>Destino</small><strong>Calle Salazar Bondy 199</strong>Los Huancas, El Agustino<br>Lima, Perú<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=Calle%20Salazar%20Bondy%20199%2C%20Los%20Huancas%2C%20El%20Agustino%2C%20Lima%2C%20Per%C3%BA">Ver en Google Maps ↗</a></div></article>
-<div class="bottom"><small id="clockTitle">Tiempo para el despegue</small><div id="count"></div><a class="cta" target="_blank" rel="noopener" href="https://wa.me/51918357493?text=%C2%A1Hola%21%20Confirmo%20mi%20asistencia%20al%20cumplea%C3%B1os%20de%20Salvador%20el%2026%20de%20diciembre.%20%E2%9C%88%EF%B8%8F%20Mi%20nombre%20es%20">Confirmar por WhatsApp ↗</a><button id="replay">↻ Volver a despegar</button></div><footer>MR FIESTA · LIMA, PERÚ</footer></section></main>
+<div class="bottom"><small id="clockTitle">Tiempo para el despegue</small><div id="count"></div><a class="cta" target="_blank" rel="noopener" href="https://wa.me/51922708407?text=%C2%A1Hola%21%20Confirmo%20mi%20asistencia%20al%20cumplea%C3%B1os%20de%20Salvador%20el%2026%20de%20diciembre.%20%E2%9C%88%EF%B8%8F%20Mi%20nombre%20es%20">Confirmar por WhatsApp ↗</a><button id="replay">↻ Volver a despegar</button></div><footer>MR FIESTA · LIMA, PERÚ</footer></section></main>
 <div hidden id="fly"><img src="assets/racer.webp" alt=""></div>
 <script>
 const $=id=>document.getElementById(id),audio=$('music')
@@ -133,12 +133,57 @@ function selectAircraft(n){
 }
 document.querySelectorAll('.fleet button').forEach((button,n)=>button.onclick=()=>selectAircraft(n))
 
+let soundtrack
+function boardingCall(){
+ try{
+  ctx ||= new (window.AudioContext||window.webkitAudioContext)()
+  ctx.resume()
+  const start=ctx.currentTime+.04
+  if(!soundtrack && new URL(audio.currentSrc||audio.src,location.href).origin===location.origin){
+   const gain=ctx.createGain()
+   ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination)
+   soundtrack=gain
+  }
+  if(soundtrack){
+   const gain=soundtrack.gain
+   gain.cancelScheduledValues(ctx.currentTime)
+   gain.setValueAtTime(0,ctx.currentTime)
+   gain.setValueAtTime(0,start+1.85)
+   gain.linearRampToValueAtTime(.2,start+2.6)
+   gain.linearRampToValueAtTime(1,start+4.2)
+  }
+  // Four resonant bell strikes, with a faint delayed reflection.
+  ;[392,523.251,659.255,783.991].forEach((hz,i)=>{
+   const time=start+[0,.39,.78,1.21][i]
+   for(const [ratio,level,tail,delay] of [[1,.20,1.5,0],[2,.048,.69,0],[3.01,.016,.27,0],[1.003,.035,1.65,.108]]){
+    const tone=ctx.createOscillator(),amp=ctx.createGain(),t=time+delay
+    tone.frequency.value=hz*ratio
+    amp.gain.setValueAtTime(0,t)
+    amp.gain.linearRampToValueAtTime(level,t+.013)
+    amp.gain.exponentialRampToValueAtTime(.0001,t+tail*(i===3?1.35:1))
+    tone.connect(amp).connect(ctx.destination)
+    tone.start(t);tone.stop(t+tail*1.4)
+   }
+  })
+  return 2110
+ }catch{return 0}
+}
 function launch(){
- if(busy)return;busy=true
- if(enabled){jet();audio.volume=.35;musicPlay()}
- $('fly').hidden=false;scrollTo(0,0)
- setTimeout(()=>{$('cover').hidden=true;$('inside').hidden=false;$('welcome').focus({preventScroll:true});scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>selectAircraft(1)))},750)
- setTimeout(()=>{$('fly').hidden=true;busy=false;audio.volume=.76},2320)
+ if(busy)return
+ busy=true
+ const audible=enabled,delay=audible?boardingCall():0
+ if(audible){audio.volume=soundtrack ? .76 : .06;musicPlay()}
+ $('sound').disabled=true
+ scrollTo(0,0)
+ const status=$('hint').textContent
+ $('hint').textContent='Último llamado · Vuelo SV 012'
+ $('read').textContent='ÚLTIMO LLAMADO'
+ setTimeout(()=>{
+  if(audible){jet();if(!soundtrack)audio.volume=.35}
+  $('fly').hidden=false
+  setTimeout(()=>{$('cover').hidden=true;$('inside').hidden=false;$('welcome').focus({preventScroll:true});scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(()=>selectAircraft(1)))},750)
+  setTimeout(()=>{$('fly').hidden=true;busy=false;audio.volume=.76;$('sound').disabled=false;$('hint').textContent=status;sync()},2320)
+ },delay)
 }
 $('enter').onclick=$('replay').onclick=launch
 $('back').onclick=()=>{if(busy)return;audio.pause();$('cover').hidden=false;$('inside').hidden=true;scrollTo(0,0)}
