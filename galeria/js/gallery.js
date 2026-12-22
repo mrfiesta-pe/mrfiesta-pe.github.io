@@ -236,7 +236,11 @@ async function inicializarGaleria(){
             return;
         }
         fotos=resultado.fotos;
-        const portada=fotos.find(f=>f.name?.toUpperCase().startsWith('PORTADA_'))||fotos[0];
+        // El endpoint de fotos de Drive no devuelve nombres: respetar la portada elegida para esta galería.
+        const portadaElegida=slugGaleria==='eliza-85-anos'
+            ? fotos.find(f=>f.id==='1hPehuFK4dm8H4Ja1rWhbnWh-P0LkWQRq')
+            : undefined;
+        const portada=portadaElegida||fotos.find(f=>f.name?.toUpperCase().startsWith('PORTADA_'))||fotos[0];
         $('#hero-media').style.backgroundImage=`url("${portada.url}")`;
         renderizarFotos(fotos);
         actualizarEstadoFinal();
