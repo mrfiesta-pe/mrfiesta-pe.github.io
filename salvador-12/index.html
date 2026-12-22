@@ -60,7 +60,7 @@ h1 svg{width:100%;height:clamp(62px,13.7svh,146px);display:block}
 #cover:after{display:none}
 .wind{background-position:center 23%}
 </style></head>
-<body><audio id="music" src="assets/vuelo.mp3" preload="auto" loop></audio>
+<body><audio id="music" preload="auto" loop src="/biblioteca-musical/imagine-dragons-thunder.mp3"></audio>
 <main><section id="cover">
 <header><span><em class="mark"></em>VUELO SV 012</span><button id="sound" aria-label="Activar o silenciar sonido"><b>♫</b> ON</button></header>
 <div class="title"><small>Te invito a mi cumpleaños</small><h1 aria-label="Salvador"><svg viewBox="0 0 500 122" preserveAspectRatio="none" aria-hidden="true">
@@ -193,5 +193,8 @@ function clock(){
  $('clockTitle').hidden=!n
 }
 clock();setInterval(clock,1000)
+</script>
+<script id="mrfiesta-music-settings">
+(function(){const music=document.querySelector("audio#music")||document.querySelector("audio");if(!music)return;const start=22;let initialized=false;function seek(){if(Number.isFinite(music.duration)&&start<music.duration&&music.currentTime<start-.25)music.currentTime=start;}music.addEventListener("loadedmetadata",seek);music.addEventListener("play",seek);if(music.readyState>=1)seek();})();
 </script>
 </body></html>
