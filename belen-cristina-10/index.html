@@ -51,7 +51,7 @@ address{font:normal 15px/1.6 'DM Sans',sans-serif;margin:16px 0 12px}
 .script{font-size:49px}footer{margin-top:14px}footer img{display:block;margin:7px auto;width:86px;max-height:64px;object-fit:contain}footer small{font-size:11px}#again{font-size:13px;padding:12px;color:#d6faff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
-<div class="sea"></div><canvas id="water" aria-hidden="true"></canvas>
+<div class="sea"></div><canvas id="reef" style="z-index:-1" aria-hidden="true"></canvas><canvas id="water" aria-hidden="true"></canvas>
 <audio id="music" loop preload="auto" src="marea-lila.wav"></audio>
 <button id="sound" aria-label="Activar música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 17V5l11-2v12M9 17a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0M20 15a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0"/><path d="M2 2l20 20"/></svg></button>
 <section id="intro">
@@ -105,25 +105,35 @@ $('count').innerHTML=[Math.floor(n/86400),Math.floor(n/3600)%24,Math.floor(n/60)
 }
 tick();setInterval(tick,1000)
 const cv=$('water'),g=cv.getContext('2d'),tau=Math.PI*2,{sin,cos,random}=Math
-let w,h
-function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio||1,2);cv.width=w*d;cv.height=h*d;g.setTransform(d,0,0,d,0,0)}
+const reef=$('reef'),back=reef.getContext('2d')
+let w,h,last=-100
+function resize(){w=innerWidth;h=innerHeight;let d=Math.min(devicePixelRatio||1,2);reef.width=cv.width=w*d;reef.height=cv.height=h*d;back.setTransform(d,0,0,d,0,0);g.setTransform(d,0,0,d,0,0)}
 resize();addEventListener('resize',resize)
 const particles=Array.from({length:83},(_,i)=>[random(),random(),i%4?random()*1.6+.35:random()*6+2,random()*25+10])
-function jelly(t,p){
+const foreground=g
+function jelly(t,p,g=foreground,side=0,scale=1,opacity=1){
 g.save()
 let s=Math.min(w/430,h/660,1.44)*(1+.28*sin(Math.PI*p))
+if(side){
+let sway=sin(t*1.6+scale*11)
+let edge=Math.min(w*.095,105)+sway*Math.min(w*.045,40)
+g.translate(side<0?edge:w-edge,h+70-p*(h+315)-6*sin(t*6))
+g.rotate(.29*sway-side*.14)
+g.globalAlpha=opacity
+s=scale*Math.min(1.45,w/390+.12)
+}else{
 g.translate(w*(-.25+1.56*p),h*(1.22-1.59*p)-13*sin(13*p))
-g.rotate(.61+.12*sin(7*p));g.scale(s,s)
+g.rotate(.61+.12*sin(7*p))}g.scale(s,s)
 g.globalCompositeOperation='lighter'
 let glow=g.createRadialGradient(0,0,1,0,0,195)
 glow.addColorStop(0,'#d489ff88');glow.addColorStop(.52,'#9b45ff40');glow.addColorStop(1,'#7144ff00')
 g.fillStyle=glow;g.fillRect(-195,-195,390,390)
 let pulse=sin(t*6),r=105+9*pulse
-for(let i=0;i<43;i++){
+for(let i=0;i<(side?17:43);i++){
 let x=cos(i*2.4)*r*.85,L=165+110*sin(i*45)**2+(i%3)*50
 g.beginPath()
-for(let j=0;j<=66;j++){
-let f=j/66,a=t*4-f*10+i*.87
+for(let j=0;j<=(side?30:66);j++){
+let f=j/(side?30:66),a=t*4-f*10+i*.87
 g.lineTo(x*(1-f*.62)+sin(a)*f*27+sin(f*8-t*2)*f*50-38*f,10+f*L+sin(a)*f*7)
 }
 let grad=g.createLinearGradient(0,0,0,L)
@@ -139,10 +149,55 @@ g.closePath();g.fillStyle=bell;g.fill();g.strokeStyle='#ffeaff';g.lineWidth=1.55
 for(let i=-9;i<=9;i++){
 g.beginPath();g.moveTo(0,-91);g.quadraticCurveTo(i*11,-72,i*11,18-i*i*.13);g.strokeStyle='#e9aeff55';g.lineWidth=.9;g.stroke()
 }
-for(let i=0;i<120;i++){let x=sin(i*75)*99,y=-Math.sqrt(1-x*x/11025)*85*(.5+.47*cos(i*39));g.fillStyle='rgba(255,201,255,'+(.45+.35*sin(t*4+i))+')';g.beginPath();g.arc(x,y,i%4*.44+.3,0,tau);g.fill()}
+for(let i=0;i<(side?36:120);i++){let x=sin(i*75)*99,y=-Math.sqrt(1-x*x/11025)*85*(.5+.47*cos(i*39));g.fillStyle='rgba(255,201,255,'+(.45+.35*sin(t*4+i))+')';g.beginPath();g.arc(x,y,i%4*.44+.3,0,tau);g.fill()}
 g.restore()
 }
+const swimmers=[[-1,.36,.38,24,.64],[1,.67,.48,29,.7],[-1,.81,.23,32,.45],[1,.19,.25,21,.48]]
+let drops=[]
+function burst(e){
+if(reduced)return
+let x=e.clientX,y=e.clientY
+if(!e.detail&&e.type==='click'&&e.target.getBoundingClientRect){
+const rect=e.target.getBoundingClientRect()
+x=rect.left+rect.width/2;y=rect.top+rect.height/2
+}
+const start=performance.now()
+for(let i=0;i<21;i++){
+const angle=(i+random()*.6)*tau/21
+drops.push({x,y,start,angle,speed:42+random()*86,r:2+random()*9,life:550+random()*620,star:i%4===0})
+}
+drops=drops.slice(-126)
+}
+addEventListener('click',burst,{capture:true,passive:true})
+function bubbles(ms){
+drops=drops.filter(d=>ms-d.start<d.life)
+for(const d of drops){
+const u=Math.max(0,(ms-d.start)/d.life),dist=d.speed*(1-(1-u)**3)
+const x=d.x+cos(d.angle)*dist+9*sin(u*7)*u,y=d.y+sin(d.angle)*dist-u*u*85,r=d.r*(.46+.54*sin(u*3))
+g.globalAlpha=1-u*u
+g.beginPath()
+if(d.star){
+for(let k=0;k<8;k++){
+let a=k*tau/8,s=k%2?r*.22:r
+g.lineTo(x+s*cos(a),y+s*sin(a))
+}
+g.closePath();g.fillStyle='#ffebff';g.fill()
+}else{
+let shine=g.createRadialGradient(x-r*.32,y-r*.42,0,x,y,r)
+shine.addColorStop(0,'#ffffffee');shine.addColorStop(.24,'#aefaff55');shine.addColorStop(.67,'#ba89ff24');shine.addColorStop(1,'#f6c1ffbc')
+g.arc(x,y,r,0,tau);g.fillStyle=shine;g.fill();g.strokeStyle='#b9fbff';g.lineWidth=.95;g.stroke()
+g.beginPath();g.arc(x,y,r*.75,3.65,4.77);g.lineWidth=1.45;g.strokeStyle='white';g.stroke()
+}
+}
+g.globalAlpha=1
+}
 function draw(ms){
+if(ms-last<31){requestAnimationFrame(draw);return}
+last=ms
+back.clearRect(0,0,w,h)
+for(const [side,phase,size,duration,alpha] of swimmers){
+jelly(ms*.00052+phase*14,(ms/1000/duration+phase)%1,back,side,size,alpha)
+}
 g.clearRect(0,0,w,h)
 let t=ms/1000,p=(ms-launch-460)/2700
 for(const [u,v,r,s] of particles){
@@ -153,6 +208,7 @@ if(r<2){g.fillStyle='#d5fbff';g.fill()}else{g.strokeStyle='#9addff';g.lineWidth=
 }
 g.globalAlpha=1
 if(launch>=0&&p>=0&&p<1)jelly(t,p)
+bubbles(ms)
 requestAnimationFrame(draw)
 }
 if(!reduced)requestAnimationFrame(draw)</script></body></html>
